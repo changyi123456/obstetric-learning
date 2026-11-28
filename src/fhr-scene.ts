@@ -1,17 +1,17 @@
-import { FHR_CASES, FHR_TYPES, curveShape, timeLabel, valuesAt, type DecelType, type TraceCase } from './fhr';
-export const SCENE_VERSION='fhr-room-1';
+import { FHR_CASES, FHR_ANSWERS, TRANSIENT_REVISION, curveShape, expectedInterpretation, traceRevision, timeLabel, valuesAt, type FhrInterpretation, type TraceCase } from './fhr';
+export const SCENE_VERSION='fhr-room-2';
 export const SCENE_KEY='obstetric-learning.fhr-room.v1';
 export const SCENE_SPEED=3;
 export const SCENE_CASES=[
  {id:'room-a',name:'床邊監測 A',traceId:'trace-04',intro:'39 週單胎頭位，正在持續監測。請接手床邊觀察，確認訊號並留下自己的宮縮紀錄。',slipAt:115},
  {id:'room-b',name:'床邊監測 B',traceId:'trace-01',intro:'同樣從床邊開始，觀察產婦每一陣反應，再比較完整減速與宮縮。',slipAt:null},
- {id:'room-c',name:'床邊監測 C',traceId:'trace-08',intro:'觀察多次變化。某一次時間對齊時，也要回看前後事件與下降速度。',slipAt:null},
+ {id:'room-c',name:'持續低心率 C',traceId:'trace-08',intro:'前段有反覆突降，後段持續低心率。請確認訊號來源，追蹤是否恢復及持續時間，辨識需要緊急評估的變化。',slipAt:null},
 ] as const;
 export type SceneCaseId=typeof SCENE_CASES[number]['id'];
 export type SceneAction='ask'|'pulse'|'start-contraction'|'end-contraction'|'probe';
 export interface SceneEvent { id:string;kind:SceneAction;time:number;text:string;value?:number }
-export interface SceneAttempt {id:string;caseId:SceneCaseId;at:string;choice:DecelType;events:SceneEvent[];observedUntil:number;typeCorrect:boolean;intervalCorrect:boolean;asked:boolean;pulseChecked:boolean;signalChecked:boolean;correct:boolean}
-export interface SceneProgress {version:typeof SCENE_VERSION;caseId:SceneCaseId;time:number;events:SceneEvent[];openContraction:number|null;probeOffset:number;choice:DecelType|null;submitted:boolean;attempts:SceneAttempt[];reduced:boolean;sound:boolean;}
+export interface SceneAttempt {id:string;caseId:SceneCaseId;traceVersion:string;at:string;choice:FhrInterpretation;events:SceneEvent[];observedUntil:number;typeCorrect:boolean;intervalCorrect:boolean;asked:boolean;pulseChecked:boolean;signalChecked:boolean;correct:boolean}
+export interface SceneProgress {version:typeof SCENE_VERSION;caseId:SceneCaseId;time:number;events:SceneEvent[];openContraction:number|null;probeOffset:number;choice:FhrInterpretation|null;submitted:boolean;attempts:SceneAttempt[];reduced:boolean;sound:boolean;}
 export function freshScene():SceneProgress{return {version:SCENE_VERSION,caseId:'room-a',time:0,events:[],openContraction:null,probeOffset:.035,choice:null,submitted:false,attempts:[],reduced:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches,sound:false};}
 export function sceneCase(id:SceneCaseId){return SCENE_CASES.find(c=>c.id===id)!;}
 export function sceneTrace(id:SceneCaseId):TraceCase{return FHR_CASES.find(c=>c.id===sceneCase(id).traceId)!;}
@@ -32,20 +32,26 @@ export function addSceneEvent(p:SceneProgress,kind:SceneAction,time:number):Scen
 export function assessScene(p:SceneProgress){
  const trace=sceneTrace(p.caseId),pairs=p.events.filter(e=>e.kind==='end-contraction');
  const intervalCorrect=pairs.some(e=>trace.contractions.some(c=>typeof e.value==='number'&&Math.abs(e.value-c.start)<=12&&Math.abs(e.time-c.end)<=12));
- const typeCorrect=p.choice===trace.type,asked=p.events.some(e=>e.kind==='ask'),pulseChecked=p.events.some(e=>e.kind==='pulse'),signalChecked=signalAt(p,p.time);
- const sufficient=trace.decels.filter(e=>e.end<=p.time).length>=2;
+ const typeCorrect=p.choice===expectedInterpretation(trace),asked=p.events.some(e=>e.kind==='ask'),pulseChecked=p.events.some(e=>e.kind==='pulse'),signalChecked=signalAt(p,p.time);
+ const sufficient=trace.persistentLow?p.time>=trace.persistentLow.start+120:trace.decels.filter(e=>e.end<=p.time).length>=2;
  return {intervalCorrect,typeCorrect,asked,pulseChecked,signalChecked,sufficient,correct:intervalCorrect&&typeCorrect&&asked&&pulseChecked&&signalChecked&&sufficient};
 }
 export function submitScene(p:SceneProgress):SceneProgress {
- if(p.submitted||!FHR_TYPES.some(t=>t.id===p.choice))return p;
- const r=assessScene(p);return {...p,submitted:true,attempts:[...p.attempts,{id:crypto.randomUUID(),caseId:p.caseId,at:new Date().toISOString(),choice:p.choice!,events:p.events.map(e=>({...e})),observedUntil:p.time,typeCorrect:r.typeCorrect,intervalCorrect:r.intervalCorrect,asked:r.asked,pulseChecked:r.pulseChecked,signalChecked:r.signalChecked,correct:r.correct}]};
+ if(p.submitted||!FHR_ANSWERS.some(t=>t.id===p.choice))return p;
+ const r=assessScene(p);if(sceneTrace(p.caseId).persistentLow&&!r.sufficient)return p;
+ return {...p,submitted:true,attempts:[...p.attempts,{id:crypto.randomUUID(),caseId:p.caseId,traceVersion:traceRevision(sceneTrace(p.caseId)),at:new Date().toISOString(),choice:p.choice!,events:p.events.map(e=>({...e})),observedUntil:p.time,typeCorrect:r.typeCorrect,intervalCorrect:r.intervalCorrect,asked:r.asked,pulseChecked:r.pulseChecked,signalChecked:r.signalChecked,correct:r.correct}]};
 }
 export function restartScene(p:SceneProgress,id=p.caseId){return {...freshScene(),caseId:id,attempts:p.attempts,reduced:p.reduced,sound:p.sound};}
 export function readScene():SceneProgress {
- const fresh=freshScene();try{const p=JSON.parse(localStorage.getItem(SCENE_KEY)||'null');if(!p||p.version!==SCENE_VERSION||!SCENE_CASES.some(c=>c.id===p.caseId)||typeof p.time!=='number'||!Number.isFinite(p.time)||p.time<0||p.time>420||!Array.isArray(p.events))return fresh;
+ const fresh=freshScene();try{const p=JSON.parse(localStorage.getItem(SCENE_KEY)||'null');if(!p||![SCENE_VERSION,'fhr-room-1'].includes(p.version)||!SCENE_CASES.some(c=>c.id===p.caseId)||typeof p.time!=='number'||!Number.isFinite(p.time)||p.time<0||p.time>420||!Array.isArray(p.events))return fresh;
  const events=p.events.filter((e:SceneEvent)=>e&&['ask','pulse','start-contraction','end-contraction','probe'].includes(e.kind)&&typeof e.time==='number'&&Number.isFinite(e.time)&&e.time>=0&&e.time<=p.time&&typeof e.text==='string'&&typeof e.id==='string');
- const attempts=Array.isArray(p.attempts)?p.attempts.filter((a:SceneAttempt)=>a&&SCENE_CASES.some(c=>c.id===a.caseId)&&Array.isArray(a.events)&&typeof a.at==='string'&&typeof a.correct==='boolean'&&FHR_TYPES.some(t=>t.id===a.choice)):[];
- return {...fresh,caseId:p.caseId,time:p.time,events,attempts,openContraction:typeof p.openContraction==='number'&&p.openContraction>=0&&p.openContraction<=p.time?p.openContraction:null,probeOffset:typeof p.probeOffset==='number'&&Number.isFinite(p.probeOffset)?Math.max(-.06,Math.min(.06,p.probeOffset)):0,choice:FHR_TYPES.some(t=>t.id===p.choice)?p.choice:null,submitted:p.submitted===true&&FHR_TYPES.some(t=>t.id===p.choice),reduced:p.reduced===true,sound:p.sound===true};
+ const attempts:SceneAttempt[]=Array.isArray(p.attempts)?p.attempts.filter((a:SceneAttempt)=>a&&SCENE_CASES.some(c=>c.id===a.caseId)&&Array.isArray(a.events)&&typeof a.at==='string'&&typeof a.correct==='boolean'&&FHR_ANSWERS.some(t=>t.id===a.choice)).map((a:SceneAttempt)=>({...a,traceVersion:typeof a.traceVersion==='string'?a.traceVersion:TRANSIENT_REVISION})):[];
+ if(p.version!==SCENE_VERSION&&p.caseId==='room-c')return {...fresh,caseId:'room-c',attempts,reduced:p.reduced===true,sound:p.sound===true};
+ return {...fresh,caseId:p.caseId,time:p.time,events,attempts,openContraction:typeof p.openContraction==='number'&&p.openContraction>=0&&p.openContraction<=p.time?p.openContraction:null,probeOffset:typeof p.probeOffset==='number'&&Number.isFinite(p.probeOffset)?Math.max(-.06,Math.min(.06,p.probeOffset)):0,choice:FHR_ANSWERS.some(t=>t.id===p.choice)?p.choice:null,submitted:p.submitted===true&&FHR_ANSWERS.some(t=>t.id===p.choice),reduced:p.reduced===true,sound:p.sound===true};
  }catch{return fresh;}
 }
 export function eventLabel(e:SceneEvent){return `${timeLabel(e.time)} ${e.text}`;}
+export function readSceneEntry(search=globalThis.location?.search??''){
+ const saved=readScene(),requested=new URLSearchParams(search).get('case');
+ return requested&&SCENE_CASES.some(c=>c.id===requested)&&requested!==saved.caseId?restartScene(saved,requested as SceneCaseId):saved;
+}

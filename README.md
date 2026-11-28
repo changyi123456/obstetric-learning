@@ -90,7 +90,7 @@ Pointer Events 支援滑鼠及觸控，抓取採指標捕捉，取消、失焦�
 
 示範可比較三類與每類三個範例。雙軌共用秒數座標、播放游標、5／10／20 倍縮時回放、局部放大與前後平移。標記練習直接點或拖動兩條曲線，另提供秒數輸入、前後一秒、移除及游標替代。送出後分別回饋高峰、最低點、類型與整段起訖，空白不記次數。
 
-`src/fhr.ts` 的事件與答案共用資料，九段都可重現；包含平台答案區間與谷底正好對齊宮縮的變異性減速。參考位置前後 5 秒為待試教校準容差。六題自主判讀三類各兩題，題序保存；`obstetric-learning.fhr.v1` 獨立保存草稿、首次結果、重試與提示，可下載 JSON 或確認後僅清除本模組。
+`src/fhr.ts` 的事件與答案共用資料，九段都可重現；包含平台答案區間與谷底正好對齊宮縮的變異性減速。參考位置前後 5 秒為待試教校準容差。六題自主判讀按三組來源各取兩題，題序保存；目前 trace-08 的整段答案為持續低心率／延長減速；`obstetric-learning.fhr.v1` 獨立保存草稿、首次結果、重試與提示，可下載 JSON 或確認後僅清除本模組。
 
 已檢查桌面與手機尺寸 IAB 的實際拖動、放大、平台邊界、分項錯誤回饋、正確與重試、重新整理、六題完成、摘要與下載。24 項自動測試涵蓋三個已實作模組；完整規格 v0.7 共 42 頁，第三十六至四十二章列製作細節。真正觸控裝置與九段題庫醫學核准仍按規格回看。本階段當時延後 QR code；統一發行見下方。
 
@@ -101,6 +101,16 @@ Pointer Events 支援滑鼠及觸控，抓取採指標捕捉，取消、失焦�
 先查 GitHub，採 MakeHuman 官方 CC0 核心資產，在 Blender 4.5.3 LTS 製作成人半臥姿態、孕腹、病服、形變及原創房間。來源與逐檔雜湊見 docs/fhr-room-provenance.json，授權見 licenses/MakeHuman-core-CC0.md；assets-source/fhr-room.blend 可編輯，scripts/build_fhr_room.py 可重建。GLB 約 3.17 MB。沒有採用 AGPL 模型或執行第三方外掛。
 
 床邊情境使用獨立 obstetric-learning.fhr-room.v1 儲存，不覆寫原曲線、胎位或分娩機轉資料。完整規格 v0.8 五十章五十頁，第四十三至五十章詳列新流程、模型、同步、互動、保存與驗收。醫學數字、語句、容差與真實觸控仍待使用者試教驗收。本階段當時延後 QR code；統一發行見下方。
+
+## 持續低心率與延長減速 M2 v1.3
+
+2026-11-28 依使用者確認，trace-07 與 trace-08 改為前兩次突降後恢復、後段持續約 85–95 bpm，直到 7:00 未回到原基線。trace-07 自 3:40、trace-08 自 3:45 下降，14 秒內到低心率區；床邊情境 C 共用 trace-08，側欄、床旁螢幕及心音取樣一致。未疊加原第三次暫時減速。trace-09 保留恢復型變異性減速供對照。
+
+[直接進入持續低心率 C](https://changyi123456.github.io/obstetric-learning/?module=fetal-heart-rate&case=room-c)。曲線練習選「變異性減速」範例一或二，可觀察整段。中間事件的標記目標維持，整段答案新增「持續低心率／延長減速」，不再把未恢復的後段只評為一般變異性減速。自下降達 2 分鐘及 3 分鐘顯示不同提醒；異常出現即可通報，沒有等待倒數或低於 100 就決定剖腹的規則。
+
+版本升為 `fhr-2`、`fhr-room-2`，儲存鍵沿用。舊分數及快照保留下載；受影響草稿重新開始，舊波形結果不冒充新版完成。新增波形範圍、末值、門檻、整段判讀、舊版相容及病例連結測試。
+
+依據：[ACOG 2025 指引](https://doi.org/10.1097/AOG.0000000000006049)、[NICE NG229 1.5.9](https://www.nice.org.uk/guidance/ng229/chapter/Recommendations#making-care-decisions-based-on-the-cardiotocography-trace)。數據時間與低值範圍是本專案教學設定；七分鐘片段不宣稱已建立持續十分鐘的新基線。
 
 ## 三模組正式發行 2026 年 11 月 2 日
 
@@ -116,7 +126,7 @@ Pointer Events 支援滑鼠及觸控，抓取採指標捕捉，取消、失焦�
 
 推送 `main` 後，GitHub Actions 使用 Node 22、`npm ci`、`npm test` 及 `npm run build -- --base=/obstetric-learning/`，再發布 `dist`。一般根目錄發布使用 `npm run build`。模型路徑由 `src/assets.ts` 跟隨 Vite base，避免子目錄 404。
 
-[目前發行變更規格 v1.2](specifications/產科三模組正式發行_變更與驗收規格_v1.2.docx) 說明移除範圍、三個入口、舊連結處理、資料保存與 QR 交付流程。[歷版完整製作規格 v1.1](specifications/產科四模組模擬教學_完整製作與階段驗收規格_v1.1.docx) 保留全部70章作為歷史階段記錄；其中四段觸診不再適用於目前公開版本。[先前四模組檢查紀錄](docs/final-validation.md)。
+[目前發行變更規格 v1.3](specifications/產科三模組正式發行_變更與驗收規格_v1.3.docx) 說明移除範圍、三個入口、舊連結處理、資料保存與 QR 交付流程。[歷版完整製作規格 v1.1](specifications/產科四模組模擬教學_完整製作與階段驗收規格_v1.1.docx) 保留全部70章作為歷史階段記錄；其中四段觸診不再適用於目前公開版本。[先前四模組檢查紀錄](docs/final-validation.md)。
 
 重新產生 QR：安裝 Python Pillow 與 ReportLab，執行 `python scripts/build_qr_codes.py --font /path/to/NotoSansCJKtc-Bold.otf`。可指定 `--base-url` 與 `--output-dir`；公開模組與 QR 名稱共用 `src/modules.json`，完整網址保存在 `public/qr/links.json`。輸出黑白 PNG、M 錯誤更正、四個 QR 小方格寬的安全區及下方中文名稱。交付前需解碼及以實際手機試掃。
 
