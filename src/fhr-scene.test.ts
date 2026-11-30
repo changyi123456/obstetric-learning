@@ -44,20 +44,21 @@ describe('床邊觀察情境',()=>{
   vi.stubGlobal('localStorage',{getItem:()=>JSON.stringify({...p,time:150,events:[{id:'ok',kind:'ask',time:100,text:'已詢問'},{id:'bad',kind:'pulse',time:151,text:'未發生'}]})});
   const restored=readScene();expect(restored.time).toBe(150);expect(restored.events.map(e=>e.id)).toEqual(['ok']);expect('running' in restored).toBe(false);
  });
- it('情境 C 後段持續低心率，訊號沒有遺失，須觀察持續時間並判讀延長減速',()=>{
-  let p=restartScene(freshScene(),'room-c');const trace=sceneTrace(p.caseId),low=trace.persistentLow!;
+ it('情境 C 的 V W U 突降均恢復，訊號完整，兩次完整事件後可充分判讀',()=>{
+  let p=restartScene(freshScene(),'room-c');const trace=sceneTrace(p.caseId);
   const c=trace.contractions[0];p=addSceneEvent(p,'start-contraction',c.start);p=addSceneEvent(p,'end-contraction',c.end);p=addSceneEvent(p,'ask',110);p=addSceneEvent(p,'pulse',112);
-  const early={...p,time:low.start+119,choice:'prolonged' as const};expect(assessScene(early).sufficient).toBe(false);expect(submitScene(early)).toBe(early);
-  p={...p,time:420,choice:'prolonged'};expect(assessScene(p).correct).toBe(true);expect(assessScene({...p,choice:'variable'}).typeCorrect).toBe(false);
-  expect(sceneSample('room-c',420).fhr).toBeLessThan(100);expect(signalAt(p,420)).toBe(true);expect(missingRanges(p)).toEqual([]);
-  const submitted=submitScene(p);expect(submitted.attempts[0]).toMatchObject({traceVersion:'persistent-low-1',choice:'prolonged',correct:true});
+  expect(assessScene({...p,time:trace.decels[1].end-1,choice:'variable'}).sufficient).toBe(false);
+  p={...p,time:trace.decels[1].end,choice:'variable'};expect(assessScene(p).correct).toBe(true);expect(assessScene({...p,choice:'prolonged'}).typeCorrect).toBe(false);
+  expect(sceneSample('room-c',420).fhr).toBeGreaterThan(140);expect(signalAt(p,420)).toBe(true);expect(missingRanges(p)).toEqual([]);
+  const submitted=submitScene(p);expect(submitted.attempts[0]).toMatchObject({traceVersion:'variable-recovery-1',choice:'variable',correct:true});
  });
- it('舊情境 C 的結果保留為舊版快照，已提交的舊波形不會冒充新版完成',()=>{
-  const current=submitScene({...restartScene(freshScene(),'room-c'),time:420,choice:'prolonged'});
-  const old={...current,version:'fhr-room-1',choice:'variable',attempts:current.attempts.map(a=>({...a,traceVersion:undefined,choice:'variable',correct:true}))};
+ it.each(['fhr-room-1','fhr-room-2'])('%s 的情境 C 結果保留為舊版快照且不冒充新版完成',version=>{
+  const current=submitScene({...restartScene(freshScene(),'room-c'),time:420,choice:'variable'});
+  const choice=version==='fhr-room-2'?'prolonged':'variable',revision=version==='fhr-room-2'?'persistent-low-1':undefined;
+  const old={...current,version,choice,attempts:current.attempts.map(a=>({...a,traceVersion:revision,choice,correct:true}))};
   vi.stubGlobal('localStorage',{getItem:()=>JSON.stringify(old)});
   const restored=readScene();expect(restored).toMatchObject({caseId:'room-c',time:0,submitted:false,choice:null});
-  expect(restored.events).toEqual([]);expect(restored.attempts[0]).toMatchObject({choice:'variable',correct:true,traceVersion:'transient-1'});
+  expect(restored.events).toEqual([]);expect(restored.attempts[0]).toMatchObject({choice,correct:true,traceVersion:revision??'transient-1'});
  });
  it('明確情境連結可開啟 C，相同情境重新整理保留進度，不自動播放',()=>{
   const p={...freshScene(),time:150};vi.stubGlobal('localStorage',{getItem:()=>JSON.stringify(p)});

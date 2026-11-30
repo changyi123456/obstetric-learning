@@ -25,11 +25,11 @@ const isMarks=(v:unknown):v is Marks=>!!v&&typeof v==='object'&&['peak','nadir']
 export function readFhr():FhrProgress {
  const fresh=freshFhr();try {
   const v=JSON.parse(localStorage.getItem(FHR_KEY)||'null');
-  if(!v||![FHR_VERSION,'fhr-1'].includes(v.version)||!FHR_CASES.some(c=>c.id===v.caseId)||!['watch','practice','quiz'].includes(v.mode)||!isMarks(v.marks)||v.choice!==null&&!isChoice(v.choice))return fresh;
+  if(!v||![FHR_VERSION,'fhr-2','fhr-1'].includes(v.version)||!FHR_CASES.some(c=>c.id===v.caseId)||!['watch','practice','quiz'].includes(v.mode)||!isMarks(v.marks)||v.choice!==null&&!isChoice(v.choice))return fresh;
   const quiz=Array.isArray(v.quiz)?v.quiz.filter((id:unknown)=>FHR_CASES.some(c=>c.id===id)):[];
   if(v.mode==='quiz'&&(quiz.length!==6||new Set(quiz).size!==6||!Number.isInteger(v.quizIndex)||v.quizIndex<0||v.quizIndex>=6||quiz[v.quizIndex]!==v.caseId))return fresh;
   const attempts:FhrAttempt[]=Array.isArray(v.attempts)?v.attempts.filter((a:Partial<FhrAttempt>)=>a&&FHR_CASES.some(c=>c.id===a.caseId)&&isChoice(a.choice)&&isMarks(a.marks)&&a.marks.peak!==null&&a.marks.nadir!==null&&['practice','quiz'].includes(a.mode??'')&&['peak','nadir','type','correct'].every(k=>typeof a[k as keyof FhrAttempt]==='boolean')&&typeof a.at==='string'&&typeof a.id==='string'&&typeof a.round==='string').map((a:FhrAttempt)=>({...a,traceVersion:typeof a.traceVersion==='string'?a.traceVersion:TRANSIENT_REVISION})):[];
-  if(v.version!==FHR_VERSION&&(FHR_CASES.find(c=>c.id===v.caseId)!.persistentLow||v.mode==='quiz'))return {...selectTrace(fresh,v.caseId),mode:v.mode==='practice'?'practice':'watch',attempts,hints:Number.isInteger(v.hints)&&v.hints>=0?v.hints:0,reduced:v.reduced===true};
+  if(v.version!==FHR_VERSION&&(FHR_CASES.find(c=>c.id===v.caseId)!.type==='variable'||v.mode==='quiz'))return {...selectTrace(fresh,v.caseId),mode:v.mode==='practice'?'practice':'watch',attempts,hints:Number.isInteger(v.hints)&&v.hints>=0?v.hints:0,reduced:v.reduced===true};
   return {...fresh,mode:v.mode,caseId:v.caseId,marks:v.marks,choice:v.choice,submitted:v.submitted===true&&assessTrace(FHR_CASES.find(c=>c.id===v.caseId)!,v.marks,v.choice).valid,hinted:v.hinted===true,hints:Number.isInteger(v.hints)&&v.hints>=0?v.hints:0,cursor:typeof v.cursor==='number'&&Number.isFinite(v.cursor)?clampTime(v.cursor):0,reduced:v.reduced===true,active:v.active==='nadir'?'nadir':'peak',attempts,quiz,quizIndex:v.quizIndex??0,round:typeof v.round==='string'?v.round:'',complete:v.mode==='quiz'&&v.complete===true&&v.quizIndex===5,startedAt:typeof v.startedAt==='string'&&Number.isFinite(Date.parse(v.startedAt))?v.startedAt:fresh.startedAt};
  }catch{return fresh;}
 }

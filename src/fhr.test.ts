@@ -3,9 +3,9 @@ import { FHR_CASES, assessTrace, curveShape, expectedInterpretation, persistentL
 import { currentFhrAttempts, freshFhr, selectTrace, submitFhr, beginFhrQuiz, nextFhr, readFhr, FHR_KEY } from './fhr-storage';
 afterEach(()=>vi.unstubAllGlobals());
 describe('versioned synthetic FHR teaching traces',()=>{
- it('has reproducible bounded transient events and separately defined non-recovering tails',()=>{
+ it('has nine reproducible bounded traces with three recovering decelerations each',()=>{
   expect(new Set(FHR_CASES.map(c=>c.id)).size).toBe(9);
-  for(const c of FHR_CASES){expect(c.contractions).toHaveLength(3);expect(c.decels).toHaveLength(c.persistentLow?2:3);for(const e of [...c.contractions,...c.decels]){expect(e.start).toBeGreaterThanOrEqual(0);expect(e.end).toBeLessThan(c.duration);expect(e.start).toBeLessThan(e.bottom[0]);expect(e.bottom[1]).toBeLessThan(e.end);}for(let t=0;t<=c.duration;t+=.5){const v=valuesAt(c,t);expect(v).toEqual(valuesAt(c,t));expect(v.fhr).toBeGreaterThan(80);expect(v.fhr).toBeLessThan(180);expect(v.toco).toBeGreaterThanOrEqual(0);expect(v.toco).toBeLessThanOrEqual(100);}}
+  for(const c of FHR_CASES){expect(c.contractions).toHaveLength(3);expect(c.decels).toHaveLength(3);for(const e of [...c.contractions,...c.decels]){expect(e.start).toBeGreaterThanOrEqual(0);expect(e.end).toBeLessThan(c.duration);expect(e.start).toBeLessThan(e.bottom[0]);expect(e.bottom[1]).toBeLessThan(e.end);}for(let t=0;t<=c.duration;t+=.5){const v=valuesAt(c,t);expect(v).toEqual(valuesAt(c,t));expect(v.fhr).toBeGreaterThan(80);expect(v.fhr).toBeLessThan(180);expect(v.toco).toBeGreaterThanOrEqual(0);expect(v.toco).toBeLessThanOrEqual(100);}}
  });
  it('ties early to contraction timing, late to delayed onset and recovery, and variable to rapid drops',()=>{
   for(const c of FHR_CASES)for(let i=0;i<c.decels.length;i++){const a=c.contractions[i],b=c.decels[i];if(c.type==='early'){expect(b.start).toBe(a.start);expect(b.bottom).toEqual(a.bottom);expect(b.end).toBe(a.end);}else if(c.type==='late'){expect(b.start-a.start).toBeGreaterThan(20);expect(b.bottom[0]-a.bottom[1]).toBeGreaterThan(20);expect(b.end).toBeGreaterThan(a.end);expect(b.bottom[0]-b.start).toBeGreaterThanOrEqual(30);}else{expect(b.bottom[0]-b.start).toBeLessThan(30);expect(b.end-b.start).toBeGreaterThanOrEqual(15);expect(b.depth).toBeGreaterThan(15);}}
@@ -34,31 +34,44 @@ describe('local FHR progress',()=>{
   const draft={...freshFhr(),mode:'practice',marks:{peak:180,nadir:190},choice:'late'};const g=globalThis as unknown as {localStorage:Pick<Storage,'getItem'>};g.localStorage={getItem:()=>JSON.stringify(draft)};expect(readFhr().marks).toEqual(draft.marks);g.localStorage={getItem:()=>'{bad'};expect(readFhr().attempts).toHaveLength(0);g.localStorage={getItem:()=>JSON.stringify({...draft,version:'wrong'})};expect(readFhr().mode).toBe('watch');g.localStorage={getItem:()=>JSON.stringify({...draft,marks:{peak:-1,nadir:180}})};expect(readFhr().marks.peak).toBe(null);expect(FHR_KEY).not.toContain('birth');
  });
 });
-describe('persistent low FHR progression',()=>{
- it('keeps both revised tails irregular and below 100 through the final sample without adding overlapping drops',()=>{
-  for(const c of FHR_CASES.filter(c=>c.persistentLow)){
-   const low=c.persistentLow!;expect(c.duration-low.start).toBeGreaterThan(180);expect(c.decels.every(e=>e.end<low.start)).toBe(true);
-   const samples=Array.from({length:Math.round((c.duration-low.settled)*10)+1},(_,i)=>valuesAt(c,low.settled+i/10).fhr);
-   expect(Math.min(...samples)).toBeGreaterThanOrEqual(85);expect(Math.max(...samples)).toBeLessThanOrEqual(95);
-   expect(new Set(samples.map(v=>v.toFixed(1))).size).toBeGreaterThan(20);
-   expect(valuesAt(c,c.duration).fhr).toBeLessThan(100);
-   expect(persistentLowStatus(c,low.settled-1)).toBeNull();
-   expect(persistentLowStatus(c,low.start+119)?.heading).toBe('低心率持續未恢復');
-   expect(persistentLowStatus(c,low.start+120)?.heading).toContain('延長減速');
-   expect(persistentLowStatus(c,low.start+180)?.heading).toContain('3 分鐘');
+describe('reference-corrected recovering variable decelerations',()=>{
+ it('has V, short U and W events with abrupt drops, varying contraction timing and full recovery',()=>{
+  for(const c of FHR_CASES.filter(c=>c.type==='variable')){
+   expect(c.persistentLow).toBeUndefined();expect(new Set(c.decels.map(e=>e.shape))).toEqual(new Set(['V','U','W']));
+   expect(new Set(c.decels.map((e,i)=>e.bottom[0]-c.contractions[i].bottom[0])).size).toBe(3);
+   expect(new Set(c.decels.map(e=>e.depth)).size).toBe(3);
+   for(const e of c.decels){
+    expect(e.bottom[0]-e.start).toBeLessThan(30);expect(e.end-e.start).toBeGreaterThanOrEqual(15);expect(e.end-e.start).toBeLessThan(60);
+    expect(Math.abs(valuesAt(c,e.end+12).fhr-c.baseline)).toBeLessThan(5);
+    if(e.shape==='W'){
+     const [first,rebound,second]=e.knots!.slice(1,4);
+     expect(valuesAt(c,first[0]).fhr).toBeLessThan(c.baseline-15);
+     expect(valuesAt(c,rebound[0]).fhr).toBeGreaterThan(valuesAt(c,first[0]).fhr+10);
+     expect(valuesAt(c,second[0]).fhr).toBeLessThan(valuesAt(c,first[0]).fhr-5);
+    }
+   }
+   for(let t=360;t<=420;t+=.1)expect(Math.abs(valuesAt(c,t).fhr-c.baseline)).toBeLessThan(5);
+   expect(persistentLowStatus(c,420)).toBeNull();
   }
  });
- it('grades the whole evolving trace as prolonged while keeping the middle marking target and recovering contrast case',()=>{
-  const c=FHR_CASES[6],marks={peak:180,nadir:189};
-  expect(assessTrace(c,marks,'prolonged').correct).toBe(true);expect(assessTrace(c,marks,'variable').type).toBe(false);
-  expect(expectedInterpretation(FHR_CASES[8])).toBe('variable');expect(valuesAt(FHR_CASES[8],420).fhr).toBeGreaterThan(130);
+ it('grades all corrected cases as variable while retaining a precise middle-event marking target',()=>{
+  for(const c of FHR_CASES.filter(c=>c.type==='variable')){
+   const marks={peak:targetInterval(c,'peak')[0],nadir:targetInterval(c,'nadir')[0]};
+   expect(assessTrace(c,marks,'variable').correct).toBe(true);expect(assessTrace(c,marks,'prolonged').type).toBe(false);
+  }
  });
- it('preserves legacy scores but restarts changed drafts and excludes old answers from new completion',()=>{
-  const c=FHR_CASES[7];const p=submitFhr({...selectTrace(freshFhr(),c.id),mode:'practice',marks:{peak:180,nadir:180},choice:'prolonged'});
-  const old={...p,version:'fhr-1',choice:'variable',cursor:420,attempts:p.attempts.map(a=>({...a,traceVersion:undefined,choice:'variable',type:true,correct:true}))};
+ it.each(['fhr-1','fhr-2'])('preserves %s scores but restarts changed drafts and excludes legacy completion',version=>{
+  const c=FHR_CASES[7],p=submitFhr({...selectTrace(freshFhr(),c.id),mode:'practice',marks:{peak:180,nadir:180},choice:'variable'});
+  const oldChoice=version==='fhr-2'?'prolonged':'variable',oldRevision=version==='fhr-2'?'persistent-low-1':undefined;
+  const old={...p,version,choice:oldChoice,cursor:420,attempts:p.attempts.map(a=>({...a,traceVersion:oldRevision,choice:oldChoice,type:true,correct:true}))};
   vi.stubGlobal('localStorage',{getItem:()=>JSON.stringify(old)});
   const restored=readFhr();expect(restored.submitted).toBe(false);expect(restored.cursor).toBe(0);expect(restored.choice).toBeNull();
-  expect(restored.attempts).toHaveLength(1);expect(restored.attempts[0]).toMatchObject({choice:'variable',correct:true,traceVersion:'transient-1'});expect(currentFhrAttempts(restored)).toHaveLength(0);
-  const freshAttempt=submitFhr({...restored,marks:{peak:180,nadir:180},choice:'prolonged'});expect(currentFhrAttempts(freshAttempt)).toHaveLength(1);expect(freshAttempt.attempts).toHaveLength(2);
+  expect(restored.attempts).toHaveLength(1);expect(restored.attempts[0]).toMatchObject({choice:oldChoice,correct:true,traceVersion:oldRevision??'transient-1'});expect(currentFhrAttempts(restored)).toHaveLength(0);
+  const freshAttempt=submitFhr({...restored,marks:{peak:180,nadir:180},choice:'variable'});expect(currentFhrAttempts(freshAttempt)).toHaveLength(1);expect(freshAttempt.attempts).toHaveLength(2);
+ });
+ it('keeps unchanged early/late drafts and scores current across the revision',()=>{
+  const p=submitFhr({...freshFhr(),mode:'practice',marks:{peak:180,nadir:180},choice:'early'});
+  vi.stubGlobal('localStorage',{getItem:()=>JSON.stringify({...p,version:'fhr-2',cursor:300})});
+  const restored=readFhr();expect(restored.submitted).toBe(true);expect(restored.cursor).toBe(300);expect(currentFhrAttempts(restored)).toHaveLength(1);
  });
 });

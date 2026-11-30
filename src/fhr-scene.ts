@@ -1,11 +1,11 @@
 import { FHR_CASES, FHR_ANSWERS, TRANSIENT_REVISION, curveShape, expectedInterpretation, traceRevision, timeLabel, valuesAt, type FhrInterpretation, type TraceCase } from './fhr';
-export const SCENE_VERSION='fhr-room-2';
+export const SCENE_VERSION='fhr-room-3';
 export const SCENE_KEY='obstetric-learning.fhr-room.v1';
 export const SCENE_SPEED=3;
 export const SCENE_CASES=[
  {id:'room-a',name:'床邊監測 A',traceId:'trace-04',intro:'39 週單胎頭位，正在持續監測。請接手床邊觀察，確認訊號並留下自己的宮縮紀錄。',slipAt:115},
  {id:'room-b',name:'床邊監測 B',traceId:'trace-01',intro:'同樣從床邊開始，觀察產婦每一陣反應，再比較完整減速與宮縮。',slipAt:null},
- {id:'room-c',name:'持續低心率 C',traceId:'trace-08',intro:'前段有反覆突降，後段持續低心率。請確認訊號來源，追蹤是否恢復及持續時間，辨識需要緊急評估的變化。',slipAt:null},
+ {id:'room-c',name:'變異性減速 C',traceId:'trace-08',intro:'觀察反覆突降與回升，並比較尖谷、雙谷及短暫谷底的變化。請核對訊號來源，追蹤每次恢復及與宮縮的時間關係。',slipAt:null},
 ] as const;
 export type SceneCaseId=typeof SCENE_CASES[number]['id'];
 export type SceneAction='ask'|'pulse'|'start-contraction'|'end-contraction'|'probe';
@@ -43,7 +43,7 @@ export function submitScene(p:SceneProgress):SceneProgress {
 }
 export function restartScene(p:SceneProgress,id=p.caseId){return {...freshScene(),caseId:id,attempts:p.attempts,reduced:p.reduced,sound:p.sound};}
 export function readScene():SceneProgress {
- const fresh=freshScene();try{const p=JSON.parse(localStorage.getItem(SCENE_KEY)||'null');if(!p||![SCENE_VERSION,'fhr-room-1'].includes(p.version)||!SCENE_CASES.some(c=>c.id===p.caseId)||typeof p.time!=='number'||!Number.isFinite(p.time)||p.time<0||p.time>420||!Array.isArray(p.events))return fresh;
+ const fresh=freshScene();try{const p=JSON.parse(localStorage.getItem(SCENE_KEY)||'null');if(!p||![SCENE_VERSION,'fhr-room-2','fhr-room-1'].includes(p.version)||!SCENE_CASES.some(c=>c.id===p.caseId)||typeof p.time!=='number'||!Number.isFinite(p.time)||p.time<0||p.time>420||!Array.isArray(p.events))return fresh;
  const events=p.events.filter((e:SceneEvent)=>e&&['ask','pulse','start-contraction','end-contraction','probe'].includes(e.kind)&&typeof e.time==='number'&&Number.isFinite(e.time)&&e.time>=0&&e.time<=p.time&&typeof e.text==='string'&&typeof e.id==='string');
  const attempts:SceneAttempt[]=Array.isArray(p.attempts)?p.attempts.filter((a:SceneAttempt)=>a&&SCENE_CASES.some(c=>c.id===a.caseId)&&Array.isArray(a.events)&&typeof a.at==='string'&&typeof a.correct==='boolean'&&FHR_ANSWERS.some(t=>t.id===a.choice)).map((a:SceneAttempt)=>({...a,traceVersion:typeof a.traceVersion==='string'?a.traceVersion:TRANSIENT_REVISION})):[];
  if(p.version!==SCENE_VERSION&&p.caseId==='room-c')return {...fresh,caseId:'room-c',attempts,reduced:p.reduced===true,sound:p.sound===true};
