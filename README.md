@@ -71,7 +71,7 @@ blender --background --python scripts/inspect_birth.py -- /absolute/path/obstetr
 
 完整製作規格以 `scripts/build_spec.py` 產生於工作區 `output/`，保留原四模組全階段，新增 M3 的資源、Blender、逐段互動、保存及驗收細項。
 
-2026-10-15 依第七段穿骨回報修正分娩專用比例與路徑。先沿通道下降，身體通過後再向前移；一併修正內轉與外轉過渡。全程 0–1260 影格的頭、頸及軀幹表面與八個骨盆組件相交數皆為零。檢查方法、範圍及輸入 SHA-256 保存在 `docs/birth-geometry-review.json`；並非接觸力學或臨床驗證。
+歷史版本（2026-10-15，birth-motion-2）依第七段穿骨回報修正分娩專用比例與路徑。先沿通道下降，身體通過後再向前移；一併修正內轉與外轉過渡。當時全程 0–1260 影格的頭、頸及軀幹表面與八個骨盆組件相交數皆為零。目前版本的檢查方法、範圍及輸入 SHA-256 保存在 `docs/birth-geometry-review.json`；並非接觸力學或臨床驗證。
 
 分娩模組已檢查七段操作、兩段控制先後、錯答重試、排序錯誤與正確、首次結果、下載、續作、減少動態及清除隔離；桌面與 390×844 手機視窗。連同胎位模組 16 項自動測試通過，真實行動裝置與醫學內容仍按規格逐段驗收。
 
@@ -83,6 +83,16 @@ blender --background --python scripts/inspect_birth.py -- /absolute/path/obstetr
 
 Pointer Events 支援滑鼠及觸控，抓取採指標捕捉，取消、失焦、背景或切換模式均釋放。模型操作點可 Tab 聚焦，方向鍵微調，Home／End 到起迄點；仍須確認動作。實際測試涵蓋網格抓取、箭頭拖動、弧線轉動、錯方向、兩部分解鎖／回退、視角不改答案及手機視窗；真實觸控裝置仍需實機回看。
 
+
+## 分娩機轉比例與路徑修正 M1 v1.5
+
+2026-12-01 依兩支參考影片及現況比對，重建分娩專用骨架與路徑。胎兒縮放由 0.65 調整為 0.95；分娩另載入 `birth-pelvis.glb`，對 HRA 原來源作姿態及下段出口的教學形態校準。它是標示改編的教學變體，胎位辨識仍沿用原 `pelvis.glb`。縮放與座標是正規化參數，沒有病人尺寸或臨床骨盆測量用途。
+
+改以胎頭中心作路徑錨點，連續呈現入盆、屈曲、枕部內轉、著冠及繞過恥骨聯合下緣的伸展。新增軀幹骨架，讓肩部轉向後軀幹接續跟進，並收攏四肢。入口參考線、雙頂徑線與恥骨聯合下緣標誌共用校正座標。復位、肩部內轉帶動外轉、前肩及後肩軀幹操作仍分開進行。
+
+`birth-motion-3` 為共用動作參數及 GLB 快取版本，`birth-2` 為學習紀錄版本。舊版動作與排序結果保留在 `previousAttempts`、`previousOrderHistory`，可隨摘要下載；新版完成進度重新開始。七段直接操作、錯方向回饋、提交鎖定、排序及重新整理沿用。
+
+製作來源與逐段要求見 [影片比對](docs/birth-video-review-2026-12-01.md)、[來源清冊](docs/birth-resource-audit.json)、[幾何檢查](docs/birth-geometry-review.json) 及 [發行規格 v1.5](specifications/產科三模組正式發行_變更與驗收規格_v1.5.docx)。頭頸、四肢、軀幹及全段畫格須同時檢查，單純無穿骨不代表臨床生物力學驗證。
 
 ## 胎心率（M2，v0.7）
 
@@ -128,7 +138,7 @@ Pointer Events 支援滑鼠及觸控，抓取採指標捕捉，取消、失焦�
 
 推送 `main` 後，GitHub Actions 使用 Node 22、`npm ci`、`npm test` 及 `npm run build -- --base=/obstetric-learning/`，再發布 `dist`。一般根目錄發布使用 `npm run build`。模型路徑由 `src/assets.ts` 跟隨 Vite base，避免子目錄 404。
 
-[目前發行變更規格 v1.4](specifications/產科三模組正式發行_變更與驗收規格_v1.4.docx) 說明移除範圍、三個入口、舊連結處理、資料保存與 QR 交付流程。[歷版完整製作規格 v1.1](specifications/產科四模組模擬教學_完整製作與階段驗收規格_v1.1.docx) 保留全部70章作為歷史階段記錄；其中四段觸診不再適用於目前公開版本。[先前四模組檢查紀錄](docs/final-validation.md)。
+[目前發行變更規格 v1.5](specifications/產科三模組正式發行_變更與驗收規格_v1.5.docx) 說明移除範圍、三個入口、舊連結處理、資料保存與 QR 交付流程。[歷版完整製作規格 v1.1](specifications/產科四模組模擬教學_完整製作與階段驗收規格_v1.1.docx) 保留全部70章作為歷史階段記錄；其中四段觸診不再適用於目前公開版本。[先前四模組檢查紀錄](docs/final-validation.md)。
 
 重新產生 QR：安裝 Python Pillow 與 ReportLab，執行 `python scripts/build_qr_codes.py --font /path/to/NotoSansCJKtc-Bold.otf`。可指定 `--base-url` 與 `--output-dir`；公開模組與 QR 名稱共用 `src/modules.json`，完整網址保存在 `public/qr/links.json`。輸出黑白 PNG、M 錯誤更正、四個 QR 小方格寬的安全區及下方中文名稱。交付前需解碼及以實際手機試掃。
 

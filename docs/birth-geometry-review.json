@@ -1,22 +1,32 @@
 {
-  "checked": "2026-10-15",
-  "motionVersion": "birth-motion-2",
-  "method": "Blender evaluated mesh BVH surface intersection test at every baked frame; not a clinical biomechanics validation.",
+  "checked": "2026-12-01",
+  "motionVersion": "birth-motion-3",
+  "method": "Blender evaluated mesh BVH surface intersection test at every baked frame; geometric surfaces only, not clinical biomechanics validation.",
   "fps": 30,
   "durationSeconds": 42,
   "checkedFrames": 1261,
+  "frameRange": [
+    0,
+    1260
+  ],
   "intersectingFrames": 0,
   "fetalTargets": [
     "Birth_head_surface",
-    "Birth_body_surface",
+    "Birth_body_surface (includes limbs)",
     "Neck"
   ],
   "pelvisComponents": 8,
-  "scale": 0.65,
+  "pelvisAsset": "public/models/birth-pelvis.glb",
+  "scale": 0.95,
+  "calibration": "Module-specific teaching derivative of the attributed HRA pelvis: rigid posture adjustment and smooth localized lower-outlet calibration; original shared pelvis unchanged. Fetal head-center anchoring, separately weighted neck/upper body/flexible trunk, folded limbs and authored continuous path. Normalized model units; no patient measurements or tissue-force simulation.",
   "sha256": {
-    "src/birth-poses.json": "dab074db7750d95d472c777bef9fc430274b0d86ad548f0d615bb3572d45a7c4",
-    "public/models/birth-fetus.glb": "c5aa334d60645df8801b06ac5caaba79267b192ebd79b98dfcc551f651452cf3",
-    "public/models/pelvis.glb": "2dfd4fcb7ec6e9ef0a205fe2921c24fab5d648ce059668f3ca514d3f850a6b37",
-    "assets-source/birth-mechanism-rig.blend": "b8f515c8b9a860ca66b2fc6214ccebb2b050aaaf9a81f33860b04d5dca0df066"
+    "src/birth-poses.json": "45406bc5d0e65f79053b8510c4de469bcccd15d2fd18a86ed3f1e4feffd37a6a",
+    "public/models/birth-fetus.glb": "db4b84166f150f50e3861d5c9ce8668a627280ba633fe792abe55d2e6d629466",
+    "public/models/birth-pelvis.glb": "6bf69957868f870051e8a3169e2e7e64d051473d7a36747cb9da3df70c443547",
+    "assets-source/birth-mechanism-rig.blend": "ce85563ec600d9726a41439680ec38f3853b487d9efda1b9898078883cfbde4c"
+  },
+  "verification": {
+    "unitTests": 48,
+    "browser": "Installed Chrome through Playwright; desktop 1440x1040 and mobile viewport 390x844. Seven direct tasks, pointer drag and turn, two-part sequence/reset, wrong direction, submission lock, order, summary, reload and legacy record migration. Physical touch devices and other browsers not tested."
   }
 }

@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Plus,Minus,RotateCcw,LoaderCircle,RefreshCw,RotateCw,Hand,Orbit} from 'lucide-react';
-import {BIRTH_STAGES,sampleBirth} from './birth';
+import {BIRTH_STAGES,sampleBirth,birthAnatomyAt} from './birth';
 import {angleStep,manipulation,type MotionPart} from './birth-manipulation';
 import motion from './birth-poses.json';
 type View='oblique'|'front'|'side'|'top';
 type Practice={stage:number;part:MotionPart;primary:number;secondary:number;locked:boolean;onChange:(part:MotionPart,value:number)=>void;onRelease:(advance:boolean)=>void};
-type Props={time:number;opacity:number;cutaway:boolean;onReady:(ready:boolean)=>void;practice?:Practice};
+type Props={time:number;opacity:number;cutaway:boolean;showCanal:boolean;onReady:(ready:boolean)=>void;practice?:Practice};
 const OFFSETS:Record<View,[number,number,number]>={oblique:[5.1,1.8,5.1],front:[0,1.6,7.2],side:[7.2,1.1,0],top:[0,7.8,.015]};
 function framing(time:number){const y=sampleBirth(time).position[1],low=Math.min(-.72,y-.35),high=Math.max(1.15,y+2.2*motion.scale);return {center:(low+high)/2,distance:Math.max(4.8,(high-low)/2/Math.tan(21*Math.PI/180)*1.3)};}
 function dispose(root:THREE.Object3D){root.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());}});}
@@ -43,10 +43,27 @@ export default function BirthViewer(props:Props){
     const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),0),bones:THREE.MeshStandardMaterial[]=[];
     let body:THREE.Mesh|undefined,headBone:THREE.Object3D|undefined,bodyBone:THREE.Object3D|undefined,mixer:THREE.AnimationMixer|undefined,action:THREE.AnimationAction|undefined;
     const fetalMeshes:THREE.Mesh[]=[];
-    const curve=new THREE.CatmullRomCurve3(Array.from({length:65},(_,i)=>{const z=.48*Math.sin(i/64*Math.PI*2);return new THREE.Vector3(.64*Math.cos(i/64*Math.PI*2),.35-.7*z,z);}),true);
+    const inletPlane=motion.inlet;
+    const curve=new THREE.CatmullRomCurve3(Array.from({length:65},(_,i)=>{const angle=i/64*Math.PI*2;return new THREE.Vector3(inletPlane.center[0]+inletPlane.lateralRadius*Math.cos(angle),inletPlane.center[1]+inletPlane.anteriorVector[1]*Math.sin(angle),inletPlane.center[2]+inletPlane.anteriorVector[2]*Math.sin(angle));}),true);
     const inlet=new THREE.Mesh(new THREE.TubeGeometry(curve,80,.009,6,true),new THREE.MeshBasicMaterial({color:'#80aeb6',transparent:true,opacity:.8}));scene.add(inlet);
+    const bpdGeometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+    const bpdLine=new THREE.Line(bpdGeometry,new THREE.LineBasicMaterial({color:'#ad7c2b',depthTest:false,transparent:true,opacity:.85}));bpdLine.renderOrder=5;scene.add(bpdLine);
+    const pubisPoint=new THREE.Mesh(new THREE.SphereGeometry(.025,16,12),new THREE.MeshBasicMaterial({color:'#40647b'}));pubisPoint.position.set(0,-.335,.55);scene.add(pubisPoint);
+    // A translucent teaching envelope distinguishes the soft passage from empty bone space.
+    const canal=new THREE.Group(),canalPath=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.296,.202),new THREE.Vector3(0,-.10,.02),new THREE.Vector3(0,-.45,0),new THREE.Vector3(...motion.outlet.center)]);
+    const cv:number[]=[],ci:number[]=[],ringCount=32,sides=48;
+    for(let i=0;i<=ringCount;i++){
+      const u=i/ringCount,c=canalPath.getPoint(u),t=canalPath.getTangent(u),side=new THREE.Vector3(1,0,0),ap=new THREE.Vector3().crossVectors(t,side).normalize(),rx=.58-.08*u,rz=.49-.01*u;
+      for(let j=0;j<sides;j++){const a=j/sides*Math.PI*2,v=c.clone().addScaledVector(side,rx*Math.cos(a)).addScaledVector(ap,rz*Math.sin(a));cv.push(v.x,v.y,v.z);}
+    }
+    for(let i=0;i<ringCount;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides,c=a+sides,d=b+sides;ci.push(a,b,c,b,d,c);}
+    const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cv,3));cg.setIndex(ci);cg.computeVertexNormals();
+    const tissue=new THREE.MeshStandardMaterial({color:'#d69a9f',roughness:.9,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false});canal.add(new THREE.Mesh(cg,tissue));
+    const outletNormal=new THREE.Vector3(...motion.outlet.normal).normalize(),outletAP=new THREE.Vector3(0,-outletNormal.z,outletNormal.y),outletCenter=new THREE.Vector3(...motion.outlet.center);
+    const exitCurve=new THREE.CatmullRomCurve3(Array.from({length:65},(_,i)=>outletCenter.clone().add(new THREE.Vector3(motion.outlet.lateralRadius*Math.cos(i/64*Math.PI*2),0,0)).addScaledVector(outletAP,motion.outlet.sagittalRadius*Math.sin(i/64*Math.PI*2))),true);
+    canal.add(new THREE.Mesh(new THREE.TubeGeometry(exitCurve,80,.009,6,true),new THREE.MeshBasicMaterial({color:'#b67583',transparent:true,opacity:.7})));scene.add(canal);
     const loader=new GLTFLoader();
-    Promise.all([loader.loadAsync(assetUrl('models/pelvis.glb')),loader.loadAsync(assetUrl(`models/birth-fetus.glb?v=${motion.version}`))]).then(([pelvis,fetus])=>{
+    Promise.all([loader.loadAsync(assetUrl(`models/birth-pelvis.glb?v=${motion.version}`)),loader.loadAsync(assetUrl(`models/birth-fetus.glb?v=${motion.version}`))]).then(([pelvis,fetus])=>{
       if(dead){dispose(pelvis.scene);dispose(fetus.scene);return;}
       pelvis.scene.traverse(o=>{if(o instanceof THREE.Mesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());const mat=new THREE.MeshStandardMaterial({color:'#eee1c8',roughness:.78,transparent:true,side:THREE.DoubleSide});o.material=mat;bones.push(mat);}});
       fetus.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.frustumCulled=false;o.material=(o.material as THREE.Material).clone();fetalMeshes.push(o);if(o.name.startsWith('Birth_body_surface'))body=o;}});
@@ -62,7 +79,7 @@ export default function BirthViewer(props:Props){
     let drag:Drag|undefined;
     function worldAnchor(){const p=live.current.practice;if(!p)return anchor.set(0,0,0);const head=manipulation(p.stage,p.part).target==='head';const bone=head?headBone:bodyBone;return bone?bone.localToWorld(anchor.set(0,head?.38:1.15,0)):anchor.set(0,0,0);}
     function screen(v:THREE.Vector3){projected.copy(v).project(camera);return new THREE.Vector2((projected.x+1)*host!.clientWidth/2,(1-projected.y)*host!.clientHeight/2);}
-    function direction(){const p=live.current.practice!;const start=p.stage===6?(p.part===0?6:6.35):p.stage,end=p.stage===6?(p.part===0?6.35:7):p.stage+1;
+    function direction(){const p=live.current.practice!;const start=p.stage===6?(p.part===0?6:motion.anteriorShoulderTime):p.stage,end=p.stage===6?(p.part===0?motion.anteriorShoulderTime:7):p.stage+1;
       const a=sampleBirth(start).position,b=sampleBirth(end).position;const v=screen(worldAnchor().clone().add(new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]))).sub(screen(worldAnchor()));return v.length()<12?new THREE.Vector2(0,1):v.normalize();}
     function turnSign(){const p=live.current.practice!,pose=sampleBirth(live.current.time),pitch=p.stage===2||p.stage===4;
       const axis=pitch?new THREE.Vector3(Math.cos(pose.bodyYaw*Math.PI/180),0,-Math.sin(pose.bodyYaw*Math.PI/180)):new THREE.Vector3(0,1,0);
@@ -103,6 +120,10 @@ export default function BirthViewer(props:Props){
       raf=requestAnimationFrame(render);if(document.hidden||now-last<1000/30)return;last=now;
       const p=live.current;
       if(action&&mixer&&previousTime!==p.time){action.time=Math.max(0,Math.min(action.getClip().duration,p.time*6));mixer.update(0);previousTime=p.time;}
+      canal.visible=p.showCanal;tissue.clippingPlanes=p.cutaway?[clip]:[];
+      const anatomy=birthAnatomyAt(p.time);bpdLine.visible=p.time<3.1;
+      if(bpdLine.visible){const array=bpdGeometry.attributes.position;anatomy.bpd.forEach((v,i)=>array.setXYZ(i,...v));array.needsUpdate=true;bpdGeometry.computeBoundingSphere();}
+      pubisPoint.visible=p.time>=3.5&&p.time<=6.4;
       const nextFit=framing(p.time);
       delta.set(0,nextFit.center-controls.target.y,0);camera.position.add(delta);controls.target.add(delta);
       if(nextFit.distance!==fit.distance)camera.position.sub(controls.target).multiplyScalar(nextFit.distance/fit.distance).add(controls.target);fit=nextFit;
@@ -124,7 +145,7 @@ export default function BirthViewer(props:Props){
     <div className="model-mount" ref={hostRef}/>
     {exercise&&<div className="model-input-switch" aria-label="模型操作方式"><button aria-pressed={interaction==='model'} className={interaction==='model'?'selected':''} onClick={()=>{control.current?.cancel();setInteraction('model');}}><Hand size={15}/>操作模型</button><button aria-pressed={interaction==='camera'} className={interaction==='camera'?'selected':''} onClick={()=>{control.current?.cancel();setInteraction('camera');}}><Orbit size={15}/>轉動視角</button></div>}
     {exercise&&gesture&&interaction==='model'&&status==='ready'&&<button ref={handleRef} className={`model-grab-target ${dragging?'is-grabbing':''} ${exercise.locked?'is-locked':''} ${atTarget?'is-at-target':''}`} aria-label={`直接操作模型：${label}`} aria-describedby="model-direct-help" disabled={exercise.locked} onPointerDown={e=>control.current?.start(e.nativeEvent,true)} onKeyDown={keyboard} onKeyUp={()=>{exercise.onRelease(keyStart.current!==null&&keyStart.current<85&&exercise.primary>=85);keyStart.current=null;}} onBlur={()=>{keyStart.current=null;}}><svg ref={guideRef} viewBox="-40 -40 80 80" aria-hidden="true">{gesture.kind==='turn'?<><path d="M -29 9 A 31 31 0 1 1 25 19"/><path d="M 25 7 L 25 19 L 37 17"/></>:<><path d="M 0 -32 L 0 33 M -12 21 L 0 33 L 12 21"/><path className="grab-direction-back" d="M 0 -32 L -8 -24 M 0 -32 L 8 -24"/></>}</svg><span className="grab-center"><Hand size={18}/></span><span className="grab-label">{grabText}</span></button>}
-    <div className="birth-legend"><span><i/>枕部</span><span><i/>肩部方向</span><span><i/>入口參考線</span></div>
+    <div className="birth-legend"><span><i/>枕部</span><span><i/>肩部方向</span><span><i/>入口參考線</span><span className="bpd-legend">— 雙頂徑</span><span className="pubis-legend">● 恥骨聯合下緣</span><span className="canal-legend">— 產道出口參考</span></div>
     <div className="camera-buttons"><button aria-label="分娩視角向左轉" onClick={()=>control.current?.rotate(-Math.PI/8)}><RotateCcw size={16}/></button><button aria-label="分娩視角向右轉" onClick={()=>control.current?.rotate(Math.PI/8)}><RotateCw size={16}/></button><span/><button aria-label="放大分娩模型" onClick={()=>control.current?.zoom(.88)}><Plus size={17}/></button><button aria-label="縮小分娩模型" onClick={()=>control.current?.zoom(1.12)}><Minus size={17}/></button></div>
     <div className="gesture-hint" id="model-direct-help">{exercise?(interaction==='model'?'抓住胎兒或青綠標記操作 · 方向鍵微調':'拖曳轉動視角 · 不改變動作答案'):view==='top'?'俯視時淡化軀幹，便於比較頭肩方向':'拖曳轉動視角 · 雙指縮放'}</div>
     {status!=='ready'&&<div className="model-status" role={status==='error'?'alert':'status'}>{status==='loading'?<><LoaderCircle className="spin" size={28}/>正在載入分娩動畫</>:<><span>分娩模型暫時無法載入</span><small>保留目前進度，可重新載入。</small><button className="primary" onClick={()=>setRetry(x=>x+1)}><RefreshCw size={16}/>重新載入分娩模型</button></>}</div>}
