@@ -31,7 +31,7 @@ export default function FhrRoomViewer(props:RoomProps){
   const contactRay=new THREE.Raycaster(),contactOrigin=new THREE.Vector3(),contactDown=new THREE.Vector3(0,-1,0),contactNormal=new THREE.Vector3(),baseNormal=new THREE.Vector3(),baseRotation=new THREE.Quaternion(),parentRotation=new THREE.Quaternion(),surfaceRotation=new THREE.Quaternion();let contactLift=.023;
   const screenCanvas=document.createElement('canvas');screenCanvas.width=640;screenCanvas.height=400;const screenContext=screenCanvas.getContext('2d')!;const screenTexture=new THREE.CanvasTexture(screenCanvas);screenTexture.colorSpace=THREE.SRGBColorSpace;screenTexture.flipY=false;let screenTime=-1,screenCase:SceneCaseId|undefined;
   const morphMeshes:THREE.Mesh[]=[];const anchorNodes:Record<string,THREE.Object3D|undefined>={};const originals=new Map<THREE.Object3D,{rotation:THREE.Euler;position:THREE.Vector3}>();
-  new GLTFLoader().load(assetUrl('models/fhr-room.glb?v=4'),g=>{
+  new GLTFLoader().load(assetUrl('models/fhr-room.glb?v=5'),g=>{
    if(dead){release(g.scene);return;}root=g.scene;scene.add(root);root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;if(o.morphTargetDictionary)morphMeshes.push(o);}});
    head=root.getObjectByName('Patient_head');hand=root.getObjectByName('Patient_left_hand');probe=root.getObjectByName('FHR_transducer');probeBase=probe?.position.clone();
    chest=root.getObjectByName('Patient_chest');root.updateMatrixWorld(true);

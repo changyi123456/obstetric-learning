@@ -351,14 +351,14 @@ def garment_surface(x,z):
     if not hit:return Vector((x,1.12,z)),Vector((0,1,0))
     return C.inverted()@co,C.inverted()@n
 probe_positions=[]
-for name,x,z,ma in [('FHR_transducer',.115,.13,blue),('TOCO_transducer',.055,.075,ivory)]:
+for name,x,z,ma in [('FHR_transducer',.115,.13,blue),('TOCO_transducer',.11,.035,ivory)]:
     surf,normal=garment_surface(x,z);pos=surf+normal*.023;probe_positions.append(tuple(pos))
     o=cylinder(name,pos,.049,.032,ma,normal);probes.append(o)
     o['contact_surface_web']=list(surf);o['contact_normal_web']=list(normal);o['contact_offset']=.023
     lip=cylinder(name+'_face',pos+normal*.021,.039,.012,ivory,normal)
     bpy.context.view_layer.update();lip.parent=o;lip.matrix_parent_inverse=o.matrix_world.inverted()
     path(name+'_lead',[pos,(.34,pos[1]-.05,pos[2]),(.57,.90,-.10),(.85,.81,-.37),(1.08,1.02,-.59)],.0045,dark)
-for z,half_width in [(.075,.15),(.13,.17)]:
+for z,half_width in [(.035,.12),(.13,.17)]:
     verts=[];faces=[]
     for i in range(35):
         x=-half_width+i*2*half_width/34
@@ -483,7 +483,7 @@ sources=[]
 for p in sorted(SRC.rglob('*')):
     if p.is_file():sources.append({'file':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'license':'CC0-1.0'})
 provenance={
-    'asset':'fhr-room','version':'1.1','prepared_date':'2026-12-06','tool':'Blender '+bpy.app.version_string,
+    'asset':'fhr-room','version':'1.2','prepared_date':'2026-12-06','tool':'Blender '+bpy.app.version_string,
     'purpose':'Original interactive obstetric teaching room with clothed fictional adult pregnant patient; no patient photograph or health record.',
     'upstream':{'project':'MakeHuman Community core assets','repository':'https://github.com/makehumancommunity/makehuman','commit':'a8bc2d54ff0ac92e78ff71431b1023eda42bf482','asset_license':'CC0-1.0','asset_license_file':'licenses/MakeHuman-core-CC0.md','official_license_statement':'https://static.makehumancommunity.org/about/license.html','official_core_asset_faq':'https://static.makehumancommunity.org/mpfb/faq/use_in_closed_source.html','rights_holders_as_recorded':'Data Collection AB, Joel Palmius, Jonas Hauquier; target files also record the transfer from Manuel Bastioni. See preserved per-file headers.','software_distinction':'MakeHuman source code is AGPL; only its explicitly CC0 core data files were used. No MakeHuman code or add-on is executed or included.'},
     'preserved_core_files':sources,

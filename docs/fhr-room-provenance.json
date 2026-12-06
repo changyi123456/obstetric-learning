@@ -1,6 +1,6 @@
 {
   "asset": "fhr-room",
-  "version": "1.1",
+  "version": "1.2",
   "prepared_date": "2026-12-06",
   "tool": "Blender 4.5.3 LTS",
   "purpose": "Original interactive obstetric teaching room with clothed fictional adult pregnant patient; no patient photograph or health record.",
@@ -152,9 +152,9 @@
         0.1348675936460495
       ],
       "TOCO_transducer": [
-        0.06393435597419739,
-        1.1972354650497437,
-        0.07397861778736115
+        0.1295364499092102,
+        1.1300487518310547,
+        0.037313077598810196
       ]
     },
     "static_waveforms": false,
@@ -163,12 +163,12 @@
   },
   "outputs": {
     "glb": "public/models/fhr-room.glb",
-    "glb_bytes": 3545876,
-    "glb_sha256": "3c340834dfea0bbcdd8a8366877e6187b21f3746dafe9de6ad5b79aecc10e0b8",
+    "glb_bytes": 3508520,
+    "glb_sha256": "0b36058b60fa12dbcd943f2a8dc564dae08627e8d2d4ecdcffcb57f07274b692",
     "editable_blend": "assets-source/fhr-room.blend",
-    "blend_sha256": "9f69c60a59c2988c943e1f530dd6428e3c50d8a65d0ae3d2b08c797378058f4b",
+    "blend_sha256": "71c7d6de466ffaba6fb4885d978516b3c8a2ce8a9f4d24becf045de2818382c4",
     "rebuild_script": "scripts/build_fhr_room.py",
-    "script_sha256": "8f58845ad252f1d1b492f6618bc6f4734c3606b79668eb43e4ba1e08a0bf0cc8",
+    "script_sha256": "0f4b1a88a77e5cd27148e3404fecd2ca08a567e65a76d3530490784fff37efe9",
     "nodes": 35,
     "meshes": 31,
     "primitives": 31

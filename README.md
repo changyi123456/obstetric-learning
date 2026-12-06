@@ -96,7 +96,7 @@ Pointer Events 支援滑鼠及觸控，抓取採指標捕捉，取消、失焦�
 
 ## 胎心率床邊探頭與台詞 v1.6
 
-2026-12-06 依提供畫面修正探頭：藍色 FHR 改至側下腹的胎背／胎心音最清楚處示意，白色 TOCO 由胸前往上腹宮底移回。Blender 同步重製固定帶與導線起點，模型快取版改為 `fhr-room.glb?v=4`。接觸任務沿病服曲面與法線移動，拖回定位圈或 Home、Enter 均可恢復訊號；放置依據見 [OpenStax 16.2](https://openstax.org/books/maternal-newborn-nursing/pages/16-2-external-and-internal-monitoring)。示意模型不替代實際胎位與胎心音定位。
+2026-12-06 依提供畫面修正探頭：藍色 FHR 改至側下腹的胎背／胎心音最清楚處示意，白色 TOCO 由胸前移到孕腹隆起處的側上腹宮底示意位置。Blender 同步重製固定帶與導線起點，模型快取版改為 `fhr-room.glb?v=5`。接觸任務沿病服曲面與法線移動，拖回定位圈或 Home、Enter 均可恢復訊號；放置依據見 [OpenStax 16.2](https://openstax.org/books/maternal-newborn-nursing/pages/16-2-external-and-internal-monitoring)。示意模型不替代實際胎位與胎心音定位。
 
 A、B、C 的 `patient` 分別使用教師指定的新台詞；字幕、語音呼叫與新詢問紀錄共用 `sceneSample` 的文字。保留既有回應快照和學習進度，沒有調整波形、題目答案或儲存版本。完整配置、台詞、製作步驟與驗收要求見 [發行規格 v1.6](specifications/產科三模組正式發行_變更與驗收規格_v1.6.docx)，來源與模型雜湊見 `docs/fhr-room-provenance.json`。
 
