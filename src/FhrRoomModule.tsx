@@ -24,7 +24,7 @@ export default function FhrRoomModule({navigation}:{navigation:ReactNode}){
  function action(kind:'ask'|'pulse'|'monitor'){
   if(kind==='monitor'){setView('monitor');return;}
   if(!running||review||p.submitted){setResponse(review?'目前在回看，只檢視原紀錄，不新增操作。':'請先開始或繼續情境，再進行床邊觀察。');return;}
-  setError('');if(kind==='ask'){if(talking)return;const text=sceneSample(p.caseId,timeRef.current).patient;setP(v=>addSceneEvent(v,'ask',timeRef.current));setResponse(`產婦：「${text}」`);setTalking(true);audio.speak(text);if(talkTimer.current)clearTimeout(talkTimer.current);talkTimer.current=setTimeout(()=>setTalking(false),4000);setView('bedside');}
+  setError('');if(kind==='ask'){if(talking)return;const text=sceneSample(p.caseId,timeRef.current).patient;setP(v=>addSceneEvent(v,'ask',timeRef.current));setResponse(`產婦：「${text}」`);setTalking(true);audio.speak(text);if(talkTimer.current)clearTimeout(talkTimer.current);talkTimer.current=setTimeout(()=>setTalking(false),Math.max(4000,text.length*230));setView('bedside');}
   else {if(measuring!==null)return;setView('bedside');setMeasuring(performance.now());setResponse('正在床邊核對母體脈搏；3 秒為教學讀取時間。');}
  }
  function recordContraction(){if(!running||review||p.submitted){setResponse('請在情境進行中，依觀察記下宮縮的開始與結束。');return;}const kind=p.openContraction===null?'start-contraction':'end-contraction';setP(v=>addSceneEvent(v,kind,timeRef.current));setResponse(kind==='start-contraction'?'已記下你觀察到的開始。接著留意這一陣何時放鬆。':'已記下結束時間，這段觀察會保留到回看。');setError('');}

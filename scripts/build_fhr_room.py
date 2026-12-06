@@ -10,6 +10,7 @@ from mathutils import Vector, Matrix
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'assets-source/makehuman-core'
+bpy.context.preferences.filepaths.save_version=0
 random.seed(19)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 for x in bpy.data.materials: bpy.data.materials.remove(x)
@@ -350,16 +351,17 @@ def garment_surface(x,z):
     if not hit:return Vector((x,1.12,z)),Vector((0,1,0))
     return C.inverted()@co,C.inverted()@n
 probe_positions=[]
-for name,x,z,ma in [('FHR_transducer',.055,.08,blue),('TOCO_transducer',-.04,-.115,ivory)]:
+for name,x,z,ma in [('FHR_transducer',.115,.13,blue),('TOCO_transducer',.055,.075,ivory)]:
     surf,normal=garment_surface(x,z);pos=surf+normal*.023;probe_positions.append(tuple(pos))
     o=cylinder(name,pos,.049,.032,ma,normal);probes.append(o)
+    o['contact_surface_web']=list(surf);o['contact_normal_web']=list(normal);o['contact_offset']=.023
     lip=cylinder(name+'_face',pos+normal*.021,.039,.012,ivory,normal)
     bpy.context.view_layer.update();lip.parent=o;lip.matrix_parent_inverse=o.matrix_world.inverted()
     path(name+'_lead',[pos,(.34,pos[1]-.05,pos[2]),(.57,.90,-.10),(.85,.81,-.37),(1.08,1.02,-.59)],.0045,dark)
-for z in [-.115,.08]:
+for z,half_width in [(.075,.15),(.13,.17)]:
     verts=[];faces=[]
     for i in range(35):
-        x=-.15+i*.30/34
+        x=-half_width+i*2*half_width/34
         for zz in [z-.014,z+.014]:
             p,n=garment_surface(x,zz);verts.append(p+n*.004)
     for i in range(34):a=i*2;faces.append((a,a+2,a+3,a+1))
@@ -481,13 +483,13 @@ sources=[]
 for p in sorted(SRC.rglob('*')):
     if p.is_file():sources.append({'file':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'license':'CC0-1.0'})
 provenance={
-    'asset':'fhr-room','version':'1.0','prepared_date':'2026-10-15','tool':'Blender '+bpy.app.version_string,
+    'asset':'fhr-room','version':'1.1','prepared_date':'2026-12-06','tool':'Blender '+bpy.app.version_string,
     'purpose':'Original interactive obstetric teaching room with clothed fictional adult pregnant patient; no patient photograph or health record.',
     'upstream':{'project':'MakeHuman Community core assets','repository':'https://github.com/makehumancommunity/makehuman','commit':'a8bc2d54ff0ac92e78ff71431b1023eda42bf482','asset_license':'CC0-1.0','asset_license_file':'licenses/MakeHuman-core-CC0.md','official_license_statement':'https://static.makehumancommunity.org/about/license.html','official_core_asset_faq':'https://static.makehumancommunity.org/mpfb/faq/use_in_closed_source.html','rights_holders_as_recorded':'Data Collection AB, Joel Palmius, Jonas Hauquier; target files also record the transfer from Manuel Bastioni. See preserved per-file headers.','software_distinction':'MakeHuman source code is AGPL; only its explicitly CC0 core data files were used. No MakeHuman code or add-on is executed or included.'},
     'preserved_core_files':sources,
     'original_work':['Room architecture, furniture, bedding, curtain, monitor, cables, independent transducer meshes','Maternity gown derived from core body topology, original woven dot texture and coverage','Pregnancy surface deformation, semi-reclined arm/hand pose, hair surface and swept strands, face complexion and iris detail','All Blender construction/export/optimization code'],
     'modifications':['Apply asian-female-young and universal-female-young-averagemuscle-averageweight core targets at weight 1','Uniform base scale 0.111; pose changes are for this illustrative fictional adult and are not a clinical anatomical measurement','Clothed late-pregnancy silhouette, covered lower body, bedside left-hand interaction surface','Official Asian face-unit targets supply bilateral Blink, mouth-open Talk, eyebrows-down/mouth-compression Contraction','Original Breath morph adds a small smooth chest rise; other body parts retain four compatible named keys','Core brown-eye texture resized to 256 px; original full texture retained in editable source folder','Export-only static mesh batching by material; editable .blend retains separate room parts, curves and modifiers'],
-    'runtime':{'units':'metres','axes':'+X room right, +Y up, bed head toward -Z','bed_surface_y':0.78,'camera_example':[2.35,2.28,2.55],'camera_target':[0,1.12,-0.05],'required_nodes':required,'morph_targets':['Blink','Talk','Contraction','Breath'],'morph_range':[0,1],'head_pivot_web':[0,1.1136907,-0.3300254],'head_children':'Eyes, brows and batched hair/iris meshes inherit Patient_head; preserve base transforms and use only small nod/turn offsets.','hand_pivot':'Patient_left_hand and Patient_right_hand origins are surface centroids, suitable for small gesture offsets; do not rotate through a wide angle.','monitor_uv':'Single quad facing +Z; full 0-1 UV. In GLB, upper left is (0,0), lower right is (1,1). CanvasTexture.flipY=false.','probe_motion':'Independent FHR_transducer / TOCO_transducer nodes; their *_face children move with them. Raycast Patient_chest to keep small changes on the surface. Suggested X-only adjustment approximately 0.03 m.','probe_initial_positions':{o['name']:o.get('translation',[0,0,0]) for o in gltf['nodes'] if o.get('name') in ['FHR_transducer','TOCO_transducer']},'static_waveforms':False,'clinical_scope':'Device positions are schematic visual interaction locations on covered clothing, not clinical placement instruction or treatment simulation.'},
+    'runtime':{'units':'metres','axes':'+X room right, +Y up, bed head toward -Z','bed_surface_y':0.78,'camera_example':[2.35,2.28,2.55],'camera_target':[0,1.12,-0.05],'required_nodes':required,'morph_targets':['Blink','Talk','Contraction','Breath'],'morph_range':[0,1],'head_pivot_web':[0,1.1136907,-0.3300254],'head_children':'Eyes, brows and batched hair/iris meshes inherit Patient_head; preserve base transforms and use only small nod/turn offsets.','hand_pivot':'Patient_left_hand and Patient_right_hand origins are surface centroids, suitable for small gesture offsets; do not rotate through a wide angle.','monitor_uv':'Single quad facing +Z; full 0-1 UV. In GLB, upper left is (0,0), lower right is (1,1). CanvasTexture.flipY=false.','probe_motion':'Independent FHR_transducer / TOCO_transducer nodes; their *_face children move with them. Runtime raycasts Patient_chest and aligns the FHR probe to the local surface normal during contact adjustment; clamp motion before leaving the covered abdomen. contact_surface_web / contact_normal_web / contact_offset extras define the authored contact anchor.','probe_initial_positions':{o['name']:o.get('translation',[0,0,0]) for o in gltf['nodes'] if o.get('name') in ['FHR_transducer','TOCO_transducer']},'static_waveforms':False,'placement_reference':'https://openstax.org/books/maternal-newborn-nursing/pages/16-2-external-and-internal-monitoring','clinical_scope':'FHR moved to lateral lower abdomen for this cephalic teaching case; TOCO moved from upper chest toward upper abdomen/fundus. Covered-clothing model remains schematic, not patient-specific positioning or treatment simulation. Actual side follows fetal back and strongest audible FHR.'},
     'outputs':{'glb':'public/models/fhr-room.glb','glb_bytes':len(blob),'glb_sha256':hashlib.sha256(blob).hexdigest(),'editable_blend':'assets-source/fhr-room.blend','blend_sha256':hashlib.sha256((ROOT/'assets-source/fhr-room.blend').read_bytes()).hexdigest(),'rebuild_script':'scripts/build_fhr_room.py','script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'nodes':len(gltf['nodes']),'meshes':len(gltf['meshes']),'primitives':sum(len(m['primitives']) for m in gltf['meshes'])},
     'review':{'overall_render':'/private/tmp/fhr-room-review.png','patient_close_render':'/private/tmp/fhr-room-patient-close.png','required_node_check':'passed','medical_content_approval':'User review pending; this is illustrative synthetic teaching content.'}
 }

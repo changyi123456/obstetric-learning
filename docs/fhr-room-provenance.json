@@ -1,7 +1,7 @@
 {
   "asset": "fhr-room",
-  "version": "1.0",
-  "prepared_date": "2026-10-15",
+  "version": "1.1",
+  "prepared_date": "2026-12-06",
   "tool": "Blender 4.5.3 LTS",
   "purpose": "Original interactive obstetric teaching room with clothed fictional adult pregnant patient; no patient photograph or health record.",
   "upstream": {
@@ -144,30 +144,31 @@
     "head_children": "Eyes, brows and batched hair/iris meshes inherit Patient_head; preserve base transforms and use only small nod/turn offsets.",
     "hand_pivot": "Patient_left_hand and Patient_right_hand origins are surface centroids, suitable for small gesture offsets; do not rotate through a wide angle.",
     "monitor_uv": "Single quad facing +Z; full 0-1 UV. In GLB, upper left is (0,0), lower right is (1,1). CanvasTexture.flipY=false.",
-    "probe_motion": "Independent FHR_transducer / TOCO_transducer nodes; their *_face children move with them. Raycast Patient_chest to keep small changes on the surface. Suggested X-only adjustment approximately 0.03 m.",
+    "probe_motion": "Independent FHR_transducer / TOCO_transducer nodes; their *_face children move with them. Runtime raycasts Patient_chest and aligns the FHR probe to the local surface normal during contact adjustment; clamp motion before leaving the covered abdomen. contact_surface_web / contact_normal_web / contact_offset extras define the authored contact anchor.",
     "probe_initial_positions": {
       "FHR_transducer": [
-        0.06393435597419739,
-        1.1974767446517944,
-        0.07897861301898956
+        0.13558901846408844,
+        1.0715900659561157,
+        0.1348675936460495
       ],
       "TOCO_transducer": [
-        -0.037295710295438766,
-        1.1847678422927856,
-        -0.12550418078899384
+        0.06393435597419739,
+        1.1972354650497437,
+        0.07397861778736115
       ]
     },
     "static_waveforms": false,
-    "clinical_scope": "Device positions are schematic visual interaction locations on covered clothing, not clinical placement instruction or treatment simulation."
+    "placement_reference": "https://openstax.org/books/maternal-newborn-nursing/pages/16-2-external-and-internal-monitoring",
+    "clinical_scope": "FHR moved to lateral lower abdomen for this cephalic teaching case; TOCO moved from upper chest toward upper abdomen/fundus. Covered-clothing model remains schematic, not patient-specific positioning or treatment simulation. Actual side follows fetal back and strongest audible FHR."
   },
   "outputs": {
     "glb": "public/models/fhr-room.glb",
-    "glb_bytes": 3169628,
-    "glb_sha256": "66e65473531af0baf95f9a00276bc74fedda2f2bf96fd01d6c4ebdfabdd793dd",
+    "glb_bytes": 3545876,
+    "glb_sha256": "3c340834dfea0bbcdd8a8366877e6187b21f3746dafe9de6ad5b79aecc10e0b8",
     "editable_blend": "assets-source/fhr-room.blend",
-    "blend_sha256": "ac34839e52ef0a0e21dcdddd4f592bef0334d737393d5f36962d6df20b6b2a05",
+    "blend_sha256": "9f69c60a59c2988c943e1f530dd6428e3c50d8a65d0ae3d2b08c797378058f4b",
     "rebuild_script": "scripts/build_fhr_room.py",
-    "script_sha256": "456f1324a7ac4f241e18057c77f7bc6161f5ebe66ddf69174bd7ae0bcb50dfda",
+    "script_sha256": "8f58845ad252f1d1b492f6618bc6f4734c3606b79668eb43e4ba1e08a0bf0cc8",
     "nodes": 35,
     "meshes": 31,
     "primitives": 31

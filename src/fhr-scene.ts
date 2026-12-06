@@ -3,9 +3,9 @@ export const SCENE_VERSION='fhr-room-3';
 export const SCENE_KEY='obstetric-learning.fhr-room.v1';
 export const SCENE_SPEED=3;
 export const SCENE_CASES=[
- {id:'room-a',name:'床邊監測 A',traceId:'trace-04',intro:'39 週單胎頭位，正在持續監測。請接手床邊觀察，確認訊號並留下自己的宮縮紀錄。',slipAt:115},
- {id:'room-b',name:'床邊監測 B',traceId:'trace-01',intro:'同樣從床邊開始，觀察產婦每一陣反應，再比較完整減速與宮縮。',slipAt:null},
- {id:'room-c',name:'變異性減速 C',traceId:'trace-08',intro:'觀察反覆突降與回升，並比較尖谷、雙谷及短暫谷底的變化。請核對訊號來源，追蹤每次恢復及與宮縮的時間關係。',slipAt:null},
+ {id:'room-a',name:'床邊監測 A',traceId:'trace-04',patient:'護理師，我感覺宮縮越來越頻繁，宮縮也更痛了',intro:'39 週單胎頭位，正在持續監測。請接手床邊觀察，確認訊號並留下自己的宮縮紀錄。',slipAt:115},
+ {id:'room-b',name:'床邊監測 B',traceId:'trace-01',patient:'護理師，請問寶寶的心跳下降，會不會有危險?',intro:'同樣從床邊開始，觀察產婦每一陣反應，再比較完整減速與宮縮。',slipAt:null},
+ {id:'room-c',name:'變異性減速 C',traceId:'trace-08',patient:'護理師，機器出現警示聲，是不是寶寶有危險?',intro:'觀察反覆突降與回升，並比較尖谷、雙谷及短暫谷底的變化。請核對訊號來源，追蹤每次恢復及與宮縮的時間關係。',slipAt:null},
 ] as const;
 export type SceneCaseId=typeof SCENE_CASES[number]['id'];
 export type SceneAction='ask'|'pulse'|'start-contraction'|'end-contraction'|'probe';
@@ -15,7 +15,7 @@ export interface SceneProgress {version:typeof SCENE_VERSION;caseId:SceneCaseId;
 export function freshScene():SceneProgress{return {version:SCENE_VERSION,caseId:'room-a',time:0,events:[],openContraction:null,probeOffset:.035,choice:null,submitted:false,attempts:[],reduced:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches,sound:false};}
 export function sceneCase(id:SceneCaseId){return SCENE_CASES.find(c=>c.id===id)!;}
 export function sceneTrace(id:SceneCaseId):TraceCase{return FHR_CASES.find(c=>c.id===sceneCase(id).traceId)!;}
-export function sceneSample(id:SceneCaseId,time:number){const trace=sceneTrace(id),strength=Math.max(...trace.contractions.map(e=>curveShape(time,e)));return {...valuesAt(trace,time),contraction:strength,maternal:Math.round(88+strength*7+Math.sin(time*.11)*1.4),patient:strength>.5?'這一陣比較緊，讓我慢慢呼吸。':strength>.12?'肚子又一陣一陣收緊了。':'這會兒比較放鬆，你可以告訴我監測的情況嗎？'};}
+export function sceneSample(id:SceneCaseId,time:number){const trace=sceneTrace(id),strength=Math.max(...trace.contractions.map(e=>curveShape(time,e)));return {...valuesAt(trace,time),contraction:strength,maternal:Math.round(88+strength*7+Math.sin(time*.11)*1.4),patient:sceneCase(id).patient};}
 export function signalAt(p:Pick<SceneProgress,'caseId'|'events'|'probeOffset'>,time:number){const at=sceneCase(p.caseId).slipAt;if(at===null||time<at)return true;return p.events.some(e=>e.kind==='probe'&&e.time<=time);}
 export function missingRanges(p:Pick<SceneProgress,'caseId'|'events'|'probeOffset'>):[number,number][]{const at=sceneCase(p.caseId).slipAt;if(at===null)return [];const fix=p.events.find(e=>e.kind==='probe');return [[at,fix?.time??421]];}
 export function addSceneEvent(p:SceneProgress,kind:SceneAction,time:number):SceneProgress {

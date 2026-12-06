@@ -27,12 +27,18 @@ export default function FhrRoomViewer(props:RoomProps){
   const pmrem=new THREE.PMREMGenerator(renderer),environment=new RoomEnvironment();const env=pmrem.fromScene(environment,.04);scene.environment=env.texture;scene.environmentIntensity=.45;environment.dispose();pmrem.dispose();
   scene.add(new THREE.HemisphereLight(0xffffff,0xc4c8bf,.85));const light=new THREE.DirectionalLight(0xfff9ed,1.9);light.position.set(-3,6,2);light.castShadow=true;light.shadow.mapSize.set(1024,1024);Object.assign(light.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.1,far:15});light.shadow.bias=-.0004;light.shadow.normalBias=.02;scene.add(light);const fill=new THREE.DirectionalLight(0xddeef4,.55);fill.position.set(4,3,-3);scene.add(fill);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=1.5;controls.maxDistance=6;controls.minPolarAngle=.35;controls.maxPolarAngle=Math.PI*.48;
-  let root:THREE.Group|undefined,head:THREE.Object3D|undefined,hand:THREE.Object3D|undefined,probe:THREE.Object3D|undefined,probeBase:THREE.Vector3|undefined;
+  let root:THREE.Group|undefined,head:THREE.Object3D|undefined,hand:THREE.Object3D|undefined,probe:THREE.Object3D|undefined,probeBase:THREE.Vector3|undefined,chest:THREE.Object3D|undefined,probeSurface:THREE.Vector3|undefined;
+  const contactRay=new THREE.Raycaster(),contactOrigin=new THREE.Vector3(),contactDown=new THREE.Vector3(0,-1,0),contactNormal=new THREE.Vector3(),baseNormal=new THREE.Vector3(),baseRotation=new THREE.Quaternion(),parentRotation=new THREE.Quaternion(),surfaceRotation=new THREE.Quaternion();let contactLift=.023;
   const screenCanvas=document.createElement('canvas');screenCanvas.width=640;screenCanvas.height=400;const screenContext=screenCanvas.getContext('2d')!;const screenTexture=new THREE.CanvasTexture(screenCanvas);screenTexture.colorSpace=THREE.SRGBColorSpace;screenTexture.flipY=false;let screenTime=-1,screenCase:SceneCaseId|undefined;
   const morphMeshes:THREE.Mesh[]=[];const anchorNodes:Record<string,THREE.Object3D|undefined>={};const originals=new Map<THREE.Object3D,{rotation:THREE.Euler;position:THREE.Vector3}>();
-  new GLTFLoader().load(assetUrl('models/fhr-room.glb?v=2'),g=>{
+  new GLTFLoader().load(assetUrl('models/fhr-room.glb?v=4'),g=>{
    if(dead){release(g.scene);return;}root=g.scene;scene.add(root);root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;if(o.morphTargetDictionary)morphMeshes.push(o);}});
    head=root.getObjectByName('Patient_head');hand=root.getObjectByName('Patient_left_hand');probe=root.getObjectByName('FHR_transducer');probeBase=probe?.position.clone();
+   chest=root.getObjectByName('Patient_chest');root.updateMatrixWorld(true);
+   if(probe&&Array.isArray(probe.userData.contact_surface_web)&&Array.isArray(probe.userData.contact_normal_web)){
+    probeSurface=new THREE.Vector3().fromArray(probe.userData.contact_surface_web);baseNormal.fromArray(probe.userData.contact_normal_web);
+    probe.parent?.getWorldQuaternion(parentRotation);baseNormal.applyQuaternion(parentRotation.invert()).normalize();baseRotation.copy(probe.quaternion);contactLift=probe.userData.contact_offset??.023;
+   }
    const screen=root.getObjectByName('Monitor_screen');if(screen instanceof THREE.Mesh){const old=screen.material;screen.material=new THREE.MeshBasicMaterial({map:screenTexture,toneMapped:false});for(const m of Array.isArray(old)?old:[old])m.dispose();}
    for(const o of [head,hand])if(o)originals.set(o,{rotation:o.rotation.clone(),position:o.position.clone()});
    anchorNodes.ask=root.getObjectByName('Anchor_patient');anchorNodes.pulse=root.getObjectByName('Anchor_pulse');anchorNodes.monitor=root.getObjectByName('Anchor_monitor');anchorNodes.probe=probe;
@@ -41,7 +47,15 @@ export default function FhrRoomViewer(props:RoomProps){
   let clickStart:{x:number;y:number;kind:'ask'|'pulse'|'monitor'}|null=null;
   const ray=new THREE.Raycaster(),point=new THREE.Vector2(),vec=new THREE.Vector3(),desiredPosition=new THREE.Vector3(),desiredTarget=new THREE.Vector3();let movingCamera=true;
   const project=(v:THREE.Vector3)=>{vec.copy(v).project(camera);return new THREE.Vector2((vec.x+1)*el.clientWidth/2,(1-vec.y)*el.clientHeight/2);};
-  function start(e:PointerEvent){if(!live.current.probeLost||live.current.probeLocked||!probe||!probeBase||drag)return;e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;const d=project(probe.parent!.localToWorld(probeBase.clone().add(new THREE.Vector3(.1,0,0)))).sub(project(probe.parent!.localToWorld(probeBase.clone())));drag={id:e.pointerId,x:e.clientX,y:e.clientY,offset:live.current.probeOffset,direction:d.clone().normalize(),span:Math.max(24,d.length())};renderer.domElement.setPointerCapture(e.pointerId);}
+  function start(e:PointerEvent){
+   if(!live.current.probeLost||live.current.probeLocked||!probe||!probeBase||drag)return;
+   e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;
+   const offset=live.current.probeOffset,base=project(probe.parent!.localToWorld(probeBase.clone()));
+   const d=project(probe.getWorldPosition(new THREE.Vector3())).sub(base);
+   if(Math.abs(offset)>.0001&&d.length()>1)d.multiplyScalar(.1/offset);
+   else d.copy(project(probe.parent!.localToWorld(probeBase.clone().add(new THREE.Vector3(.1,0,0))))).sub(base);
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,offset,direction:d.clone().normalize(),span:Math.max(24,d.length())};renderer.domElement.setPointerCapture(e.pointerId);
+  }
   runtime.current={grab:start};
   function down(e:PointerEvent){if(!root||e.button!==0)return;const r=renderer.domElement.getBoundingClientRect();point.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(point,camera);const hit=ray.intersectObject(root,true)[0];if(!hit)return;let o:THREE.Object3D|null=hit.object;while(o){if(o===probe&&live.current.probeLost){start(e);return;}if(o===head){clickStart={x:e.clientX,y:e.clientY,kind:'ask'};return;}if(o===hand){clickStart={x:e.clientX,y:e.clientY,kind:'pulse'};return;}if(o.name==='Monitor_screen'){clickStart={x:e.clientX,y:e.clientY,kind:'monitor'};return;}o=o.parent;}}
   function move(e:PointerEvent){if(!drag||e.pointerId!==drag.id)return;e.preventDefault();const d=new THREE.Vector2(e.clientX-drag.x,e.clientY-drag.y).dot(drag.direction)/drag.span*.1;live.current.onProbe(Math.max(-.06,Math.min(.06,drag.offset+d)),false);}
@@ -59,7 +73,18 @@ export default function FhrRoomViewer(props:RoomProps){
    for(const mesh of morphMeshes){const dict=mesh.morphTargetDictionary!,influences=mesh.morphTargetInfluences!;for(const [name,value] of [['Breath',breath],['Contraction',p.contraction],['Blink',blink],['Talk',talk]] as const)if(dict[name]!==undefined)influences[dict[name]]=value;}
    if(head){const base=originals.get(head)!;head.rotation.copy(base.rotation);head.rotation.z+=p.reduced?0:Math.sin(presentation*.6)*.012+p.contraction*.018;}
    if(hand){const base=originals.get(hand)!;hand.rotation.copy(base.rotation);hand.rotation.z+=(p.checking ? .06 :0)+p.contraction*.025;}
-   if(probe&&probeBase){probe.position.copy(probeBase);if(p.probeLost)probe.position.x+=p.probeOffset;}
+   if(probe&&probeBase){
+    probe.position.copy(probeBase);if(probeSurface)probe.quaternion.copy(baseRotation);
+    if(p.probeLost&&probeSurface&&chest){
+     // Follow the lateral abdomen and stop before the probe leaves its surface.
+     for(let step=0;step<=12;step++){
+      contactOrigin.copy(probeSurface);contactOrigin.x+=p.probeOffset*(1-step/12);contactOrigin.y=3;contactRay.set(contactOrigin,contactDown);
+      const hit=contactRay.intersectObject(chest,true)[0];if(!hit?.face)continue;
+      contactNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);probe.position.copy(hit.point).addScaledVector(contactNormal,contactLift);probe.parent?.worldToLocal(probe.position);
+      probe.parent?.getWorldQuaternion(parentRotation);contactNormal.applyQuaternion(parentRotation.invert()).normalize();surfaceRotation.setFromUnitVectors(baseNormal,contactNormal);probe.quaternion.copy(surfaceRotation.multiply(baseRotation));break;
+     }
+    }
+   }
    scene.updateMatrixWorld(true);
    for(const [name,node] of Object.entries(anchorNodes)){const button=anchors.current[name];if(!node||!button)continue;const screen=project(node.getWorldPosition(new THREE.Vector3()));button.style.left=`${screen.x}px`;button.style.top=`${screen.y}px`;button.style.visibility=screen.x<0||screen.x>el!.clientWidth||screen.y<0||screen.y>el!.clientHeight?'hidden':'visible';}
    if(guide.current&&probe?.parent&&probeBase){const screen=project(probe.parent.localToWorld(probeBase.clone()));guide.current.style.left=`${screen.x}px`;guide.current.style.top=`${screen.y}px`;}
