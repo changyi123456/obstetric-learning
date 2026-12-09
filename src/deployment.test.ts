@@ -14,7 +14,7 @@ describe('deployment and restricted storage',()=>{
  it('preserves model cache versions in a subdirectory deployment',()=>{
   expect(assetUrl('models/fhr-room.glb?v=1.0','/obstetric-learning/')).toBe('/obstetric-learning/models/fhr-room.glb?v=1.0');
  });
- it('keeps the three published deep links and returns withdrawn or unknown links to the index',()=>{
+ it('resolves the three module identities after entry validation and maps unknown modules to the index',()=>{
   expect(MODULES.map(module=>module.id)).toEqual(['fetal-position','birth-mechanism','fetal-heart-rate']);
   for(const module of MODULES)expect(resolveModule(module.id)).toBe(module.id);
   expect(resolveModule(null)).toBe('fetal-position');

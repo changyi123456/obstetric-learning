@@ -130,24 +130,26 @@ A、B、C 的 `patient` 分別使用教師指定的新台詞；字幕、語音�
 
 依據：[AHRQ 胎心監測名詞](https://www.ahrq.gov/patient-safety/settings/labor-delivery/perinatal-care/modules/strategies/safe-electronic-tool.html)、[NICE NG229 減速評估](https://www.nice.org.uk/guidance/ng229/chapter/Recommendations)。圖形是合成教學設定，形狀需搭配急降速度、持續時間與恢復判讀；七分鐘不宣稱可建立完整十分鐘臨床基線。
 
-## 三模組正式發行 2026 年 11 月 2 日
+## 三模組新版 QR 發行 2026 年 12 月 10 日
 
-正式網站：[產科學習室](https://changyi123456.github.io/obstetric-learning/)。
+新版總覽：[產科學習室](https://changyi123456.github.io/obstetric-learning/?module=all&entry=20261210)。
 
 | 教學模組 | 練習入口 | 中文標示 QR 圖片 |
 | --- | --- | --- |
-| 胎位辨識 | [進入練習](https://changyi123456.github.io/obstetric-learning/?module=fetal-position) | [PNG](public/qr/01_胎位辨識.png) |
-| 分娩機轉 | [進入練習](https://changyi123456.github.io/obstetric-learning/?module=birth-mechanism) | [PNG](public/qr/02_分娩機轉.png) |
-| 胎心率情境觀察 | [進入練習](https://changyi123456.github.io/obstetric-learning/?module=fetal-heart-rate) | [PNG](public/qr/03_胎心率情境觀察.png) |
+| 胎位辨識 | [進入練習](https://changyi123456.github.io/obstetric-learning/?module=fetal-position&entry=20261210) | [PNG](public/qr/01_胎位辨識_20261210.png) |
+| 分娩機轉 | [進入練習](https://changyi123456.github.io/obstetric-learning/?module=birth-mechanism&entry=20261210) | [PNG](public/qr/02_分娩機轉_20261210.png) |
+| 胎心率情境觀察 | [進入練習](https://changyi123456.github.io/obstetric-learning/?module=fetal-heart-rate&entry=20261210) | [PNG](public/qr/03_胎心率情境觀察_20261210.png) |
 
-本次僅更新 GitHub Pages。原 Sites 網站維持先前版本。兩個網域的本機進度各自保存，不會自動轉移。QR 使用固定的 Pages 網址，更新內容時不用換圖；若改帳號、儲存庫或入口參數，再統一重建及換發。
+本次僅更新 GitHub Pages。原 Sites 網站維持先前版本。兩個網域的本機進度各自保存，不會自動轉移。三張 QR 已於 2026-12-10 全部換發，使用 `entry=20261210`。缺少或不符合目前版本的舊網址只顯示停用通知，沒有直達新練習的導覽、按鈕或自動跳轉。一般內容更新可維持本次新網址；再次換發時需同步調整共用入口版本。
 
 推送 `main` 後，GitHub Actions 使用 Node 22、`npm ci`、`npm test` 及 `npm run build -- --base=/obstetric-learning/`，再發布 `dist`。一般根目錄發布使用 `npm run build`。模型路徑由 `src/assets.ts` 跟隨 Vite base，避免子目錄 404。
 
-[目前發行變更規格 v1.6](specifications/產科三模組正式發行_變更與驗收規格_v1.6.docx) 說明移除範圍、三個入口、舊連結處理、資料保存與 QR 交付流程。[歷版完整製作規格 v1.1](specifications/產科四模組模擬教學_完整製作與階段驗收規格_v1.1.docx) 保留全部70章作為歷史階段記錄；其中四段觸診不再適用於目前公開版本。[先前四模組檢查紀錄](docs/final-validation.md)。
+[目前發行變更規格 v1.7](specifications/產科三模組正式發行_變更與驗收規格_v1.7.docx) 說明移除範圍、三個入口、舊連結處理、資料保存與 QR 交付流程。[歷版完整製作規格 v1.1](specifications/產科四模組模擬教學_完整製作與階段驗收規格_v1.1.docx) 保留全部70章作為歷史階段記錄；其中四段觸診不再適用於目前公開版本。[先前四模組檢查紀錄](docs/final-validation.md)。
 
-重新產生 QR：安裝 Python Pillow 與 ReportLab，執行 `python scripts/build_qr_codes.py --font /path/to/NotoSansCJKtc-Bold.otf`。可指定 `--base-url` 與 `--output-dir`；公開模組與 QR 名稱共用 `src/modules.json`，完整網址保存在 `public/qr/links.json`。輸出黑白 PNG、M 錯誤更正、四個 QR 小方格寬的安全區及下方中文名稱。交付前需解碼及以實際手機試掃。
+重新產生 QR：安裝 Python Pillow 與 ReportLab，執行 `python scripts/build_qr_codes.py --font /path/to/NotoSansCJKtc-Bold.otf`。可指定 `--base-url` 與 `--output-dir`；公開模組與 QR 名稱共用 `src/modules.json`、入口版本共用 `src/entry.json`，完整網址保存在 `public/qr/links.json`。輸出黑白 PNG、M 錯誤更正、四個 QR 小方格寬的安全區及下方中文名稱。交付前需解碼及以實際手機試掃。
 
 發布設定參考 [Vite 靜態部署](https://vite.dev/guide/static-deploy.html) 與 [GitHub Pages 自訂工作流程](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
 
-目前導覽與發行包只含三個模組。舊 `?module=palpation` 和未知模組網址會改為 `?module=all`，不會載入觸診頁面；不刪除使用者瀏覽器中既有學習紀錄。公開資產不再包含 palpation-room.glb 或第四張 QR。
+目前導覽與發行包只含三個模組。所有缺少新入口版本的舊網址顯示停用頁；包含新入口版本但指定觸診或未知模組時才回到新總覽。不載入觸診頁面；學習資料鍵與歷史紀錄保留。公開資產不再包含 palpation-room.glb 或第四張 QR。
+
+入口核對由 `src/entry.ts` 在掛載教學元件前執行。停用頁不讀寫學習進度、不載入 3D 模型；開過新 QR 不會使舊 QR 恢復。導覽、品牌與總覽列均產生含新入口版本的連結。舊公開 QR PNG 已撤下，本機歷版套件保留，僅發放 `_20261210` 新版。

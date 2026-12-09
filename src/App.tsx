@@ -3,6 +3,7 @@ import { ArrowRight, ArrowLeft, Check, CheckCircle2, CircleHelp, RotateCcw, Tras
 import { POSITIONS, LESSONS, getPosition, validateAnswer, explainAnswer, type PoseCode, type LearningMode } from './positions';
 import { STORAGE_KEY, readProgress, newProgress, beginRound, submitAttempt, nextQuestion } from './storage';
 import { MODULES, resolveModule } from './modules';
+import {hasCurrentEntry,moduleHref,ENTRY_RETIRED_ON,ENTRY_REVISION} from './entry';
 const FhrModule=lazy(()=>import('./FhrExperience'));
 const BirthModule=lazy(()=>import('./BirthModule'));
 const AnatomyViewer=lazy(()=>import('./AnatomyViewer'));
@@ -16,6 +17,15 @@ function LetterBreakdown({pose}:{pose:PoseCode}) {
 }
 
 export default function App(){
+  return hasCurrentEntry(location.search)?<LearningApp/>:<RetiredEntry/>;
+}
+
+function RetiredEntry(){
+  useEffect(()=>{document.title='此連結已停用｜產科學習室';},[]);
+  return <main className="retired-entry" aria-labelledby="retired-entry-title"><p className="retired-entry-brand">產科學習室</p><h1 id="retired-entry-title">此連結已停用</h1><p>舊版 QR code 與練習網址已停用。<br/>請使用教師重新提供的新版 QR code。</p><p className="retired-entry-date">停用日期：{ENTRY_RETIRED_ON}</p></main>;
+}
+
+function LearningApp(){
   useEffect(()=>{if(requestedModule!==null&&requestedModule!==initialModule){const url=new URL(location.href);url.searchParams.set('module',initialModule);history.replaceState(null,'',url);}},[]);
   const [progress,setProgress]=useState(readProgress);
   const [opacity,setOpacity]=useState(.7);
@@ -46,13 +56,13 @@ export default function App(){
   function selectPose(next:PoseCode){setProgress(p=>({...p,pose:next,visited:p.visited.includes(next)?p.visited:[...p.visited,next]}));}
   function submit(e:React.FormEvent){e.preventDefault();if(progress.submitted)return;const value=validateAnswer(answer);if(!value){setInputError('請填寫有效的三字母枕位代號，例如 LOA。OA、OP 是補充內容。');return;}setInputError('');setProgress(p=>submitAttempt(p,value));}
   function next(){setAnswer('');setInputError('');setProgress(nextQuestion);}
-  function navigateModule(id:string){setActiveModule(id);const url=new URL(location.href);url.searchParams.set('module',id);history.replaceState(null,'',url);setShowHome(id==='all');setPendingModule(id!=='all'&&!MODULES.some(m=>m.id===id&&m.available)?id:null);}
+  function navigateModule(id:string){setActiveModule(id);const url=new URL(location.href);url.searchParams.set('module',id);url.searchParams.set('entry',ENTRY_REVISION);history.replaceState(null,'',url);setShowHome(id==='all');setPendingModule(id!=='all'&&!MODULES.some(m=>m.id===id&&m.available)?id:null);}
   function clear(){try{localStorage.removeItem(STORAGE_KEY);setProgress(newProgress());setAnswer('');setInputError('');setDialog(null);}catch{setSavingError(true);setDialog(null);}}
   function downloadSummary(){const data={title:'胎位辨識練習摘要',exportedAt:new Date().toISOString(),lessonCompleted:progress.lessonCompleted,visited:progress.visited,attempts:progress.attempts};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='胎位辨識練習摘要.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
   return <>
-    <header className="site-header"><a className="brand" href="?module=all" onClick={e=>{e.preventDefault();navigateModule('all');}}><span className="brand-line"/>產科學習室</a><nav aria-label="教學模組">{MODULES.map(m=><button className={!showHome&&activeModule===m.id?'active':''} key={m.id} onClick={()=>navigateModule(m.id)}>{m.name}{!m.available&&<span className="sr-only">，後續製作</span>}</button>)}</nav><button className="icon-button home-button" aria-label="所有模組" onClick={()=>navigateModule('all')}><Home size={19}/></button></header>
-    {showHome||pendingModule?<main className="module-index"><div className="index-heading"><h1>{pendingModule?MODULES.find(m=>m.id===pendingModule)?.name:'選擇學習主題'}</h1><p>{pendingModule?'這個模組將於後續階段製作。你現在可以先練習胎位辨識。':'從空間方向到監測判讀，依照自己的步調逐步練習。'}</p></div><div className="module-list">{MODULES.map((m,i)=><a key={m.id} href={`?module=${m.id}`} className={!m.available?'module-row future':'module-row'} onClick={e=>{e.preventDefault();navigateModule(m.id);}}><span className="module-number">0{i+1}</span><div><h2>{m.name}</h2><p>{m.subtitle}</p></div><span>{m.available?'開始學習':'後續製作'}</span><ArrowRight size={20}/></a>)}</div><p className="index-note">三個產科技能模組 · 教學試用版</p></main>:activeModule==='fetal-heart-rate'?<Suspense fallback={<main className="learning-app">正在準備胎心率教學…</main>}><FhrModule/></Suspense>:activeModule==='birth-mechanism'?<Suspense fallback={<main className="learning-app">正在準備分娩機轉教學…</main>}><BirthModule onCredits={()=>setDialog('credits')}/></Suspense>:<main className="learning-app">
+    <header className="site-header"><a className="brand" href={moduleHref('all')} onClick={e=>{e.preventDefault();navigateModule('all');}}><span className="brand-line"/>產科學習室</a><nav aria-label="教學模組">{MODULES.map(m=><button className={!showHome&&activeModule===m.id?'active':''} key={m.id} onClick={()=>navigateModule(m.id)}>{m.name}{!m.available&&<span className="sr-only">，後續製作</span>}</button>)}</nav><button className="icon-button home-button" aria-label="所有模組" onClick={()=>navigateModule('all')}><Home size={19}/></button></header>
+    {showHome||pendingModule?<main className="module-index"><div className="index-heading"><h1>{pendingModule?MODULES.find(m=>m.id===pendingModule)?.name:'選擇學習主題'}</h1><p>{pendingModule?'這個模組將於後續階段製作。你現在可以先練習胎位辨識。':'從空間方向到監測判讀，依照自己的步調逐步練習。'}</p></div><div className="module-list">{MODULES.map((m,i)=><a key={m.id} href={moduleHref(m.id)} className={!m.available?'module-row future':'module-row'} onClick={e=>{e.preventDefault();navigateModule(m.id);}}><span className="module-number">0{i+1}</span><div><h2>{m.name}</h2><p>{m.subtitle}</p></div><span>{m.available?'開始學習':'後續製作'}</span><ArrowRight size={20}/></a>)}</div><p className="index-note">三個產科技能模組 · 教學試用版</p></main>:activeModule==='fetal-heart-rate'?<Suspense fallback={<main className="learning-app">正在準備胎心率教學…</main>}><FhrModule/></Suspense>:activeModule==='birth-mechanism'?<Suspense fallback={<main className="learning-app">正在準備分娩機轉教學…</main>}><BirthModule onCredits={()=>setDialog('credits')}/></Suspense>:<main className="learning-app">
       <div className="page-heading"><div><h1>胎位辨識</h1><p>轉動視角，理解胎兒與骨盆的方向關係。</p></div><button className="text-button" onClick={()=>setDialog('clear')}><Trash2 size={15}/>清除紀錄</button></div>
       <div className="learning-grid">
         <section className="visual-column" aria-label="胎位互動教學">

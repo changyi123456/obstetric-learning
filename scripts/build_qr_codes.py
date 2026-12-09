@@ -4,10 +4,11 @@ Requires Pillow and ReportLab. Run from any directory with --output-dir if neede
 from pathlib import Path
 import argparse
 import json
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 from reportlab.graphics.barcode.qrencoder import QRCode, QRErrorCorrectLevel
 
+ENTRY = json.loads((Path(__file__).resolve().parents[1] / 'src' / 'entry.json').read_text())
 MODULES = json.loads((Path(__file__).resolve().parents[1] / 'src' / 'modules.json').read_text())
 
 def main():
@@ -21,7 +22,7 @@ def main():
     if parsed.scheme != 'https' or not parsed.netloc or parsed.query or parsed.fragment:
         parser.error('--base-url must be an HTTPS site directory without a query or fragment')
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    links = [{ 'name': module['qrName'], 'module': module['id'], 'file': module['qrFile'], 'url': base + '?module=' + module['id'] } for module in MODULES]
+    links = [{ 'name': module['qrName'], 'module': module['id'], 'file': module['qrFile'], 'url': base + '?' + urlencode({'module':module['id'],'entry':ENTRY['revision']}) } for module in MODULES]
     codes = []
     for entry in links:
         qr = QRCode(None, QRErrorCorrectLevel.M)
@@ -45,7 +46,8 @@ def main():
                     x, y = offset + col * module_size, offset + row * module_size
                     draw.rectangle((x, y, x + module_size - 1, y + module_size - 1), fill='black')
         font = ImageFont.truetype(str(args.font), 58)
-        draw.text((width // 2, width + 53), entry['name'], font=font, fill='#142f46', anchor='mm')
+        draw.text((width // 2, width + 45), entry['name'], font=font, fill='#142f46', anchor='mm')
+        draw.text((width // 2, width + 101), ENTRY['retiredOn'] + ' 新版', font=ImageFont.truetype(str(args.font), 23), fill='#647887', anchor='mm')
         info = PngImagePlugin.PngInfo()
         info.add_text('Title', entry['name'])
         info.add_text('URL', entry['url'])
